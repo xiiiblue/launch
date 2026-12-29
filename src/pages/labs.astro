@@ -1,0 +1,97 @@
+---
+import Shell from '../layouts/Shell.astro';
+import CiExercise from '../components/CiExercise.astro';
+import BackupExercise from '../components/BackupExercise.astro';
+import IncidentExercise from '../components/IncidentExercise.astro';
+import SiteLab from '../components/SiteLab.astro';
+import Architecture from '../components/Architecture.astro';
+import Arrow from '@tabler/icons/outline/arrow-up-right.svg';
+import '../styles/reader.css';
+import '../styles/field.css';
+
+const base = import.meta.env.BASE_URL;
+const tabs = [
+  ['ci', 'CI 关键路径排程', '拖动 5 项检查的优先级，观察 2~4 路并行时为什么“先跑最慢的”决定整轮耗时。', 'ci-speedup'],
+  ['backup', '备份与 RPO 权衡', '调节数据库体积、业务小文件数与可接受回退间隔，对比全量停写与提前试恢复的停机差距。', 'downtime-28-minutes'],
+  ['incident', '发布故障决策演练', '还原断线无回执、历史镜像缺失、数据库迁移报错三类真实险情，在动手前练好止损判断。', 'handoff-and-recovery'],
+  ['multi-site', '多站环境差异推演', '调整三套站点的架构、写库共用关系、网络条件与登录方式，实时算出制品数与迁移分组。', 'seven-sites-field'],
+  ['architecture', 'CI/CD 架构选择器', '按人数、服务器数、发布频率、数据要求与停机红线，给出克制不过度设计的起步架构。', 'jenkins-and-ai'],
+] as const;
+---
+<Shell title="互动实验室 · HiveLaunch" description="五个本地浏览器运行的工程沙盘：亲手演练 CI 调度、备份前移、故障止损、多站差异与架构选型。">
+  <main id="main" class="wrap field">
+    <div class="field-top">
+      <div>
+        <div class="kicker">HiveLaunch <i>/</i> 工程沙盘</div>
+        <h1>互动发布实验室</h1>
+        <p>纸上谈兵不如亲手推演。下面五个纯本地工具均提炼自真实重构现场，不连接任何线上服务，放心试错。</p>
+      </div>
+      <a href={base + '#lab'}>回首页看七套沙盘 <Arrow/></a>
+    </div>
+
+    <div class="labs-tabs" role="tablist" aria-label="选择互动实验">
+      {tabs.map(([id, label], idx) => (
+        <button type="button" role="tab" data-tab={id} aria-controls={'panel-' + id} aria-selected={idx === 0}>
+          {label}
+        </button>
+      ))}
+    </div>
+
+    <section class="lab-panel-section" id="ci" data-panel="ci">
+      <div class="lab-intro">
+        <h2>CI 关键路径排程</h2>
+        <p>编译之后才能跑前端类型检查和根测试，最后还要独占数据库角色。试试点击“让根测试优先”，看看总耗时发生了什么变化。<a href={base + 'read/ci-speedup/'}>读配套实测 ↗</a></p>
+      </div>
+      <CiExercise/>
+    </section>
+
+    <section class="lab-panel-section" id="backup" data-panel="backup" hidden>
+      <div class="lab-intro">
+        <h2>备份策略与 RPO 权衡</h2>
+        <p>18 万个小文件为什么让最慢现场停了近半小时？拖动文件数量与回退容忍滑块，看看什么条件下才能把演练搬到停机前。<a href={base + 'read/downtime-28-minutes/'}>读配套实测 ↗</a></p>
+      </div>
+      <BackupExercise/>
+    </section>
+
+    <section class="lab-panel-section" id="incident" data-panel="incident" hidden>
+      <div class="lab-intro">
+        <h2>发布故障决策演练</h2>
+        <p>AI 会话断了、K3S 缺了旧镜像、正式迁移中途退出——面对不完整的现场信息，选错一步可能让同一批用户停两次机。<a href={base + 'read/handoff-and-recovery/'}>读交接指南 ↗</a></p>
+      </div>
+      <IncidentExercise/>
+    </section>
+
+    <section class="lab-panel-section" id="multi-site" data-panel="multi-site" hidden>
+      <div class="lab-intro">
+        <h2>三站环境差异推演</h2>
+        <p>环境数量不等于可以同时切换的数量。看看共用写库、离线传输和快捷岗位登录，分别改变哪一环的发布计划。<a href={base + 'read/seven-sites-field/'}>读现场生存指南 ↗</a></p>
+      </div>
+      <SiteLab/>
+    </section>
+
+    <section class="lab-panel-section" id="architecture" data-panel="architecture" hidden>
+      <div class="lab-intro">
+        <h2>CI/CD 架构选择器</h2>
+        <p>不要一上来就照搬大厂流水线。选出你的团队规模、机器数、数据底线与停机条件，看看先搭哪几步最划算。<a href={base + 'read/jenkins-and-ai/'}>读工具选型 ↗</a></p>
+      </div>
+      <Architecture/>
+    </section>
+  </main>
+</Shell>
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
+
+  function activate(id: string, updateHash = false) {
+    const valid = buttons.some(b => b.dataset.tab === id) ? id : buttons[0].dataset.tab!;
+    buttons.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === valid)));
+    panels.forEach(p => { p.hidden = p.dataset.panel !== valid; });
+    if (updateHash && location.protocol !== 'file:') {
+      history.replaceState(null, '', '#' + valid);
+    }
+  }
+
+  buttons.forEach(b => b.addEventListener('click', () => activate(b.dataset.tab!, true)));
+  window.addEventListener('hashchange', () => activate(location.hash.slice(1)));
+  activate(location.hash.slice(1));
+</script>

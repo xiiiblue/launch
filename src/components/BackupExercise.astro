@@ -1,0 +1,65 @@
+---
+const ranges=[
+  ['database','数据库大小',1,30,5,'GB'],
+  ['files','业务文件数量',1,50,18,'万个'],
+  ['delay','演练后等待',0,120,10,'分钟'],
+  ['tolerance','可接受的最大回退间隔',0,180,30,'分钟'],
+];
+---
+<form class="exercise" id="backup-lab">
+  <div class="ex-top"><b>备份策略实验室</b><button type="reset">重置</button></div>
+  <label>准备方式<select name="method">
+    <option value="cold">停写后制作完整恢复点</option>
+    <option value="online" selected>提前备份数据库，保留原卷</option>
+  </select></label>
+  <div class="sliders">
+    {ranges.map(([name,title,min,max,value,unit])=>
+      <label><span>{title} <output for={name} data-unit={unit}>{value}{unit}</output></span>
+        <input id={name} type="range" name={name} min={min} max={max} value={value}/>
+      </label>)}
+  </div>
+  <label class="safe-volume"><input type="checkbox" name="safe" checked/>原卷格式和位置不变，文件恢复材料已验证</label>
+  <div class="ex-kpis"><div>预计停写<strong data-down></strong></div><div>若须还原，回退间隔<strong data-gap></strong></div></div>
+  <div class="compare-times">
+    <div>完整保护<div class="rail"><i style="width:100%"></i></div><b data-full></b></div>
+    <div>采用方案<div class="rail"><i></i></div><b data-selected></b></div>
+  </div>
+  <div class="ex-result" role="status"></div>
+  <details><summary>停写时间与回退间隔怎么算</summary>
+    <p>教学假设每GB导出30秒，试恢复每GB用45秒再加45秒，文件核对每万个60秒，正式切换120秒。完整方案停写后顺次做完四步。提前备份方案把前两步移到停写前，沿用已验证的原卷保护，停写阶段只保留切换。</p>
+    <p>假设停写后没有新写入。若要恢复到备份时点，提前备份的差距等于导出、试恢复和等待之和。这里按时间估算，无法推算缺失记录的条数。实际要核对文件大小、磁盘、写入、备份一致性和业务约束。</p>
+  </details>
+</form>
+<script>
+ import {backupPlan} from '../data/exercises.mjs';
+ const form=document.querySelector<HTMLFormElement>('#backup-lab');
+ const fmt=(seconds:number)=>Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒';
+ if(form){
+   const root=form;
+   function update(){
+     const values=new FormData(root);
+     for(const input of root.querySelectorAll<HTMLInputElement>('input[type=range]')){
+       const out=input.parentElement!.querySelector('output')!;
+       out.textContent=input.value+out.dataset.unit;
+       input.setAttribute('aria-valuetext',out.textContent);
+     }
+     const options={database:Number(values.get('database')),files:Number(values.get('files')),delay:Number(values.get('delay')),
+       tolerance:Number(values.get('tolerance')),online:values.get('method')==='online',safe:values.has('safe')};
+     const p=backupPlan(options);
+     root.querySelector('[data-down]')!.textContent=fmt(p.selected);
+     root.querySelector('[data-gap]')!.textContent=fmt(options.online&&p.allowed?p.gap:0);
+     root.querySelector('[data-full]')!.textContent=fmt(p.full);
+     root.querySelector('[data-selected]')!.textContent=fmt(p.selected);
+     root.querySelector<HTMLElement>('.compare-times div:last-child .rail i')!.style.width=p.selected/p.full*100+'%';
+     let message='';
+     if(!options.online)message='按完整方案计算。恢复点在停写后制作，演练后等待的滑块只影响提前备份方案。';
+     else if(!options.safe)message='原卷保护条件不成立，改按完整方案估算。若没有可还原的配套文件，应先暂停发布。';
+     else if(!p.allowed)message='提前备份将相差'+fmt(p.gap)+'，超过允许的'+options.tolerance+'分钟。已改按完整方案估算。可以减少等待，或重新制作更新的恢复点。';
+     else message='提前准备能少停写'+fmt(p.full-p.cut)+'。正常升级保留新增写入。若故障迫使还原旧库，要核对这段时间内的写入、附件和已执行的外部动作。';
+     root.querySelector('.ex-result')!.textContent=message;
+   }
+   form.addEventListener('input',update);
+   form.addEventListener('reset',()=>requestAnimationFrame(update));
+   update();
+ }
+</script>

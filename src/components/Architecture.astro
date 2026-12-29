@@ -1,0 +1,97 @@
+---
+import { fields, presets } from '../data/architecture.mjs';
+import catalog from '../data/catalog.json';
+const related = [
+  'jenkins-and-ai',
+  'hands-on-workshop',
+  'handoff-and-recovery',
+  'batch-and-parallel',
+  'downtime-28-minutes',
+  'multi-arch-build',
+  'automation-paradox',
+];
+---
+<form class="exercise" id="architecture-form">
+  <div class="ex-top"><b>CI/CD 架构选择器</b><button type="button" data-reset>重置默认</button></div>
+  <div class="modes">
+    {presets.map(([label], i) => <button type="button" data-preset={i}>{label}</button>)}
+  </div>
+  <div class="criteria">
+    {fields.map(([name, label, options]) => (
+      <label>{label}
+        <select name={name}>{options.map(([id, option]) => <option value={id}>{option}</option>)}</select>
+      </label>
+    ))}
+  </div>
+  <section role="status" aria-live="polite">
+    <strong data-title></strong>
+    <ul hidden data-limits></ul>
+    <dl></dl>
+  </section>
+  <b>顺着这份建议继续读</b>
+  <div class="links">
+    {related.map(slug => (
+      <a data-read={slug} href={import.meta.env.BASE_URL + 'read/' + slug + '/'}>
+        {catalog.pages.find(p => p.slug === slug)!.title}
+      </a>
+    ))}
+  </div>
+  <details><summary>推荐逻辑说明</summary>
+    <p>人数与频率决定值不值得维护独立调度队列；环境数与写入关系决定哪里可以并行、哪里必须串行；数据底线与停机约束决定备份必须放停写后还是可以前移。所有方案都保留候选核对、业务验收和失败原始记录。</p>
+  </details>
+</form>
+<script>
+  import { recommend, presets } from '../data/architecture.mjs';
+  const form = document.querySelector<HTMLFormElement>('#architecture-form')!;
+  const controls = [...form.querySelectorAll('select')];
+  function node(tag: string, text: string) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+  function update() {
+    const single = form.querySelector<HTMLSelectElement>('[name=servers]')!.value === 'one';
+    form.querySelector<HTMLSelectElement>('[name=share]')!.disabled = single;
+    const values = Object.fromEntries(new FormData(form));
+    const { title, limits, rows, links } = recommend(values);
+    form.querySelector('[data-title]')!.textContent = '建议起点 · ' + title;
+    const list = form.querySelector<HTMLElement>('[data-limits]')!;
+    list.hidden = !limits.length;
+    list.replaceChildren(...limits.map((s: string) => node('li', s)));
+    form.querySelector('dl')!.replaceChildren(...rows.flatMap(([key, value]) => [node('dt', key), node('dd', value)]));
+    form.querySelectorAll<HTMLElement>('[data-read]').forEach(a => { a.hidden = !links.includes(a.dataset.read); });
+  }
+  form.addEventListener('change', update);
+  form.querySelectorAll<HTMLButtonElement>('[data-preset],[data-reset]').forEach(button => {
+    button.addEventListener('click', () => {
+      const values = presets[Number(button.dataset.preset ?? 0)][1];
+      controls.forEach((select, i) => { select.value = values[i]; });
+      update();
+    });
+  });
+  update();
+</script>
+<style>
+  .modes, .links { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+  .criteria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 20px 0; }
+  label { min-width: 0; font-weight: 560; }
+  select:disabled { opacity: 0.52; cursor: default; }
+  section { border-block: 1px solid var(--line); padding: 18px 0; margin-bottom: 16px; }
+  section strong { font-size: 19px; color: var(--accent); }
+  section ul {
+    background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line);
+    padding: 12px 16px 12px 32px; border-radius: 8px; margin: 14px 0;
+  }
+  section dl { display: grid; grid-template-columns: 112px 1fr; gap: 10px 16px; margin: 16px 0 0; }
+  section :global(dt) { font-weight: 700; color: var(--ink); }
+  section :global(dd) { margin: 0; color: var(--ink-soft); line-height: 1.72; }
+  .links { margin-top: 10px; }
+  .links a {
+    padding: 6px 12px; border-radius: 8px; background: var(--accent-soft);
+    border: 1px solid var(--accent-line); font-size: 13.5px; font-weight: 600;
+  }
+  @media (max-width: 650px) {
+    .criteria, section dl { grid-template-columns: 1fr; gap: 6px; }
+    section :global(dd) { margin-bottom: 6px; }
+  }
+</style>

@@ -1,0 +1,108 @@
+---
+import {defaults,options,siteNames} from '../data/sites.mjs';
+const labels={arch:'架构与部署方式',db:'业务写库',network:'网络条件',login:'登录方式'};
+---
+<div class="exercise" id="site-lab">
+  <div class="ex-top"><b>三站发布计划</b><button type="button" data-reset>恢复初始条件</button></div>
+  <div class="sites" role="group" aria-label="选择要修改的站点">
+    {siteNames.map((name,i)=><button type="button" data-site={i} aria-pressed={i===0}>
+      <b>站点{name}</b>
+      <span>{options.arch[defaults[i].arch]}</span>
+      <small></small>
+    </button>)}
+  </div>
+  <fieldset>
+    <legend>编辑站点<span data-current>甲</span></legend>
+    <div class="fields">
+      {Object.entries(options).map(([key,choices])=><label>{labels[key]}
+        <select name={key}>{choices.map((name,i)=><option value={i}>{name}</option>)}</select>
+      </label>)}
+    </div>
+  </fieldset>
+  <div role="status" aria-live="polite">
+    <div class="ex-kpis">
+      <div>制品种类<strong data-build></strong></div>
+      <div>数据库迁移<strong data-count></strong></div>
+      <div>离线交接<strong data-offline></strong></div>
+    </div>
+    <p data-images></p>
+    <b>可独立安排的迁移组</b>
+    <div data-groups></div>
+    <b data-focus></b>
+    <p data-check></p>
+  </div>
+  <details><summary>这些数字如何计算？</summary>
+    <p>同一部署方式复用一套应用制品，每个独立库迁移一次，共用库只迁移一次。离线站点须在本组停写前取回交接证据。独立组之间仍要核实入口、资源和其他依赖，不能只凭这张表决定同时发布。</p>
+  </details>
+</div>
+<script>
+  import {defaults,options,siteNames,sitePlan} from '../data/sites.mjs';
+  const root=document.querySelector<HTMLElement>('#site-lab')!;
+  const tabs=[...root.querySelectorAll<HTMLButtonElement>('[data-site]')];
+  const fields=[...root.querySelectorAll('select')];
+  const put=(key:string,value:string)=>root.querySelector('[data-'+key+']')!.textContent=value;
+  let sites=structuredClone(defaults);
+  let index=0;
+  function draw(){
+    const site=sites[index];
+    tabs.forEach((tab,i)=>{
+      const item=sites[i];
+      tab.setAttribute('aria-pressed',String(i===index));
+      tab.querySelector('span')!.textContent=options.arch[item.arch];
+      tab.querySelector('small')!.textContent=options.db[item.db]+' · '+options.network[item.network]+' · '+options.login[item.login];
+    });
+    put('current',siteNames[index]);
+    for(const field of fields) field.value=String(site[field.name]);
+    const {images,migrations,offline}=sitePlan(sites);
+    put('build',images.length+'种');
+    put('count',migrations.length+'次');
+    put('offline',offline.length+'站');
+    put('images','准备'+images.join('、')+'制品。各站可以先准备和分发，验收结果按站记录。');
+    root.querySelector('[data-groups]')!.replaceChildren(...migrations.map(([title,pre,action])=>{
+      const p=document.createElement('p');
+      const b=document.createElement('b');
+      b.textContent=title;
+      p.append(b,document.createElement('br'),pre,action);
+      return p;
+    }));
+    put('focus','站点'+siteNames[index]+'还要检查什么？');
+    put('check',[
+      ['核对x86平台与宿主启动配置。','核对ARM制品摘要及宿主运行时。','核对预载记录、历史镜像和工作区卷归属。'][site.arch],
+      site.network?'离线取回后比对整包摘要。':'核实实际访问的代理与入口。',
+      site.login?'用手机登录、退出，核对原岗位按钮再次出现，隐藏岗位仍不可用。':'用授权账号登录、退出和重登。'
+    ].join(''));
+  }
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{index=i; draw()}));
+  fields.forEach(field=>field.addEventListener('change',()=>{
+    sites[index][field.name]=Number(field.value);
+    draw();
+  }));
+  root.querySelector('[data-reset]')!.addEventListener('click',()=>{
+    index=0;
+    sites=structuredClone(defaults);
+    draw();
+  });
+  draw();
+</script>
+<style>
+  .sites,.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  .sites button{text-align:left;line-height:1.6;padding:11px}
+  .sites button[aria-pressed=true]{color:var(--btn-ink);background:var(--btn-bg);border-color:var(--btn-bg)}
+  .sites span,.sites small{display:block}
+  .sites small{font-size:12px}
+  fieldset{min-inline-size:0;padding:10px 14px;margin:16px 0;border-radius:10px;border:1px solid var(--line-strong)}
+  legend{font-weight:650;padding:0 6px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-groups] :global(p){background:var(--surface);padding:10px 14px;border-radius:8px;margin:8px 0 12px}
+  [data-groups] :global(b){color:var(--accent)}
+  .ex-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:630px){
+    .sites{grid-template-columns:1fr}
+    .sites button{display:grid;grid-template-columns:auto 1fr;gap:0 12px;padding:7px 10px}
+    .sites b{grid-row:span 2;align-self:center}
+    .ex-kpis>div{padding:7px 4px;font-size:12px}
+    .ex-kpis strong{font-size:18px}
+    fieldset{padding:8px}
+    select{padding-inline:4px}
+  }
+</style>

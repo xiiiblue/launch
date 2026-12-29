@@ -1,0 +1,73 @@
+---
+import { incidents } from '../data/incidents.mjs';
+const base = import.meta.env.BASE_URL;
+---
+<section class="exercise" id="incident-lab" data-base={base}>
+  <div class="ex-top"><b>发布故障决策演练</b><button type="button" data-restart>重新演练</button></div>
+  <label>选择故障情境<select name="scenario">{incidents.map((item, i) => <option value={i}>{item.title}</option>)}</select></label>
+  <p class="context"></p>
+  <div class="case-evidence"></div>
+  <h3 tabindex="-1"></h3>
+  <div class="choices"></div>
+  <div class="ex-result" role="status"></div>
+  <button type="button" data-next hidden>查看下一步现场进展 →</button>
+  <a href={base + 'read/handoff-and-recovery/'} hidden>阅读完整对应章节 →</a>
+</section>
+<script>
+  import { incidents } from '../data/incidents.mjs';
+  const section = document.querySelector<HTMLElement>('#incident-lab');
+  if (section) {
+    const base = section.dataset.base || '/launch/';
+    const selector = section.querySelector('select')!;
+    const next = section.querySelector<HTMLButtonElement>('[data-next]')!;
+    const read = section.querySelector('a')!;
+    const context = section.querySelector('.context')!;
+    const evidence = section.querySelector('.case-evidence')!;
+    const question = section.querySelector('h3')!;
+    const choices = section.querySelector('.choices')!;
+    const feedback = section.querySelector<HTMLElement>('.ex-result')!;
+    let index = 0;
+
+    function show(focus = false) {
+      const incident = incidents[Number(selector.value)];
+      const step = incident.steps[index];
+      context.textContent = incident.context;
+      feedback.textContent = '';
+      choices.replaceChildren();
+      next.hidden = true;
+      read.hidden = !!step;
+      if (!step) {
+        evidence.textContent = '演练完成 · 你已走通全部两个关键决策点';
+        question.textContent = '这一局带走的工程原则';
+        feedback.textContent = incident.lesson;
+        read.href = base + 'read/' + incident.read + '/';
+      } else {
+        evidence.textContent = '现场情报 ' + (index + 1) + ' / ' + incident.steps.length + '　' + step.evidence;
+        question.textContent = step.question;
+        for (const [text, result, correct] of step.choices) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = String(text);
+          button.addEventListener('click', () => {
+            choices.querySelectorAll('button').forEach(b => {
+              delete b.dataset.result;
+              b.disabled = !!correct && button !== b;
+            });
+            button.dataset.result = correct ? 'ok' : 'stop';
+            feedback.textContent = (correct ? '✓ 正确决策：' : '✕ 风险提示：') + result;
+            next.hidden = !correct;
+            next.textContent = index === incident.steps.length - 1 ? '查看本局复盘 →' : '查看下一步现场进展 →';
+          });
+          choices.append(button);
+        }
+      }
+      if (focus) question.focus({ preventScroll: true });
+    }
+
+    function reset() { index = 0; show(); }
+    selector.addEventListener('change', reset);
+    section.querySelector('[data-restart]')!.addEventListener('click', reset);
+    next.addEventListener('click', () => { index++; show(true); });
+    show();
+  }
+</script>

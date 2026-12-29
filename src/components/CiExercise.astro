@@ -1,0 +1,115 @@
+---
+import { jobs } from '../data/exercises.mjs';
+---
+<div class="exercise" id="ci-lab">
+  <div class="ex-top"><b>CI 调度实验室</b><button type="button" data-reset>重置</button></div>
+  <div class="ex-controls">
+    <div class="worker-group">
+      <span>可同时执行的任务</span>
+      <div class="worker-pills" role="group" aria-label="并发任务数">
+        {[1, 2, 3, 4].map(n => (
+          <button type="button" data-workers={n} aria-pressed={n === 2}>{n} 路</button>
+        ))}
+      </div>
+    </div>
+    <button type="button" data-fast>一键让根测试优先</button>
+  </div>
+  <div class="ex-kpis">
+    <div>整轮耗时<strong data-total>148秒</strong></div>
+    <div>相对串行执行<strong data-saved>节省102秒</strong></div>
+  </div>
+  <div class="timelist">
+    {[...jobs, { id: 'exclusive', title: '独占检查', cost: 12 }].map(job => (
+      <div class="job" data-id={job.id} draggable={job.id !== 'exclusive'}>
+        <span class="job-label">{job.id !== 'exclusive' && <i aria-hidden="true">⠿</i>}{job.title}</span>
+        <div class="rail"><i></i></div>
+        <span class="clock"></span>
+        {job.id !== 'exclusive' ? (
+          <div class="move">
+            <button type="button" data-move="-1" aria-label={'上移' + job.title}>↑</button>
+            <button type="button" data-move="1" aria-label={'下移' + job.title}>↓</button>
+          </div>
+        ) : (
+          <small>固定末尾</small>
+        )}
+      </div>
+    ))}
+  </div>
+  <div class="ex-result" role="status"></div>
+  <details><summary>查看依赖与时长假设</summary>
+    <p>时间轴标注开始与结束秒数。第一项优先级最高，依赖未满足的任务暂跳过。静态检查 42 秒和编译 28 秒可独立起跑；编译后才能跑前端类型检查 36 秒和根测试 94 秒；前端测试 38 秒等类型检查完成；最后 12 秒独占数据库角色。</p>
+  </details>
+</div>
+<script>
+  import { jobs, planCI } from '../data/exercises.mjs';
+  const panel = document.querySelector<HTMLElement>('#ci-lab');
+  if (panel) {
+    const parent = panel.querySelector('.timelist')!;
+    const workerBtns = [...panel.querySelectorAll<HTMLButtonElement>('[data-workers]')];
+    const nodes = [...parent.querySelectorAll<HTMLElement>('.job')];
+    const initial = jobs.map(j => j.id);
+    const serial = planCI(initial, 1).total;
+    let order = initial.slice();
+    let workers = 2;
+
+    function update() {
+      workerBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.workers) === workers)));
+      const { planned, total } = planCI(order, workers);
+      panel!.querySelector('[data-total]')!.textContent = total + '秒';
+      panel!.querySelector('[data-saved]')!.textContent = '节省' + (serial - total) + '秒';
+      for (const [i, id] of [...order, 'exclusive'].entries()) {
+        const el = nodes.find(n => n.dataset.id === id)!;
+        const p = planned.find(j => j.id === id)!;
+        if (parent.children[i] !== el) parent.insertBefore(el, parent.children[i]);
+        el.querySelector('.clock')!.textContent = p.start + '–' + p.end + '秒';
+        const bar = el.querySelector<HTMLElement>('.rail i')!;
+        bar.style.left = (p.start / total) * 100 + '%';
+        bar.style.width = (p.cost / total) * 100 + '%';
+        el.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(b => {
+          b.disabled = !order[i + Number(b.dataset.move)];
+        });
+      }
+      const root = planned.find(j => j.id === 'root')!;
+      const build = planned.find(j => j.id === 'build')!;
+      const delay = root.start - build.end;
+      const last = planned.filter(j => j.end === total - 12).map(j => j.title).join('与');
+      panel!.querySelector('.ex-result')!.textContent = workers === 1
+        ? '只有 1 路执行槽位，换顺序无法压缩总耗时。试试切换到 2 路或 3 路并行。'
+        : '编译完成后，根测试' + (delay ? '多等了 ' + delay + ' 秒才起跑。' : '立刻衔接起跑。') + last + '最后收尾，随后进入 12 秒独占检查。';
+    }
+
+    function move(from: number, to: number) {
+      if (from === to || from < 0 || !order[to]) return;
+      const [id] = order.splice(from, 1);
+      order.splice(to, 0, id);
+      update();
+    }
+
+    for (const node of nodes.filter(n => n.draggable)) {
+      const index = () => order.indexOf(node.dataset.id!);
+      node.addEventListener('dragstart', e => { e.dataTransfer!.setData('text/plain', node.dataset.id!); });
+      node.addEventListener('dragover', e => { e.preventDefault(); node.classList.add('over'); });
+      node.addEventListener('dragleave', () => node.classList.remove('over'));
+      node.addEventListener('drop', e => {
+        e.preventDefault(); node.classList.remove('over');
+        move(order.indexOf(e.dataTransfer!.getData('text/plain')), index());
+      });
+      node.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(b => b.addEventListener('click', () => {
+        move(index(), index() + Number(b.dataset.move));
+        (b.disabled ? node.querySelector<HTMLButtonElement>('button:enabled') : b)?.focus({ preventScroll: true });
+      }));
+    }
+
+    workerBtns.forEach(b => b.addEventListener('click', () => { workers = Number(b.dataset.workers); update(); }));
+    panel.querySelector('[data-fast]')!.addEventListener('click', () => {
+      order = ['build', 'root', ...order.filter(id => id !== 'build' && id !== 'root')];
+      update();
+    });
+    panel.querySelector('[data-reset]')!.addEventListener('click', () => {
+      order = initial.slice();
+      workers = 2;
+      update();
+    });
+    update();
+  }
+</script>

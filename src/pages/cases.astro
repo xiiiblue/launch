@@ -1,0 +1,136 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { cases } from '../data/field.mjs';
+import catalog from '../data/catalog.json';
+import Search from '@tabler/icons/outline/search.svg';
+import Arrow from '@tabler/icons/outline/arrow-up-right.svg';
+import Chevron from '@tabler/icons/outline/chevron-down.svg';
+import '../styles/field.css';
+
+const base = import.meta.env.BASE_URL;
+const stages = ['验证', '构建', '切换', '验收', '恢复', '收尾'];
+const areas = ['Linux 验证机', 'x86 单机', 'ARM 单机', 'K3S 集群', '存量旧主机', '加固现场', '海量文件现场', '多环境观测'];
+---
+<Shell title="排障速查 · HiveLaunch" description="15 个多环境持续交付与观测中反复出现的典型故障与排障套路：按症状、阶段或环境类型秒查根因与治本方案。">
+  <main id="main" class="wrap field">
+    <div class="field-top">
+      <div>
+        <div class="kicker">HiveLaunch <i>/</i> 多环境排障速查</div>
+        <h1>发布排障速查</h1>
+        <p>做多架构、多环境发布迟早会撞上的 {cases.length} 个经典深坑。按症状搜、按阶段或环境类型筛，点开直接看根因解剖、现场止损和长期治本套路。</p>
+      </div>
+      <a href={base + 'labs/#incident'}>去故障沙盘亲手演练 <Arrow/></a>
+    </div>
+
+    <form id="filters" hidden>
+      <label class="field-input">
+        <Search aria-hidden="true"/>
+        <input name="q" aria-label="搜索排障案例" type="search" autocomplete="off" placeholder="搜症状或错误码，例如：502、137、镜像丢失、rsync"/>
+      </label>
+      <select name="area" aria-label="按环境类型筛选">
+        <option value="">全部环境类型</option>
+        {areas.map(a => <option>{a}</option>)}
+      </select>
+      <button type="reset">清空条件</button>
+      <div class="phases" role="group" aria-label="按发布阶段筛选">
+        {['', ...stages].map(stage => (
+          <button data-stage={stage} type="button" aria-pressed={stage === ''}>{stage || '全部阶段'}</button>
+        ))}
+      </div>
+    </form>
+
+    <div class="result-line">
+      <span role="status">共 {cases.length} 个典型故障</span>
+      <span>均提炼自真实生产排障实践并脱敏</span>
+    </div>
+
+    <div class="records">
+      {cases.map(c => (
+        <details class="record" id={c.id} data-phase={c.stage} data-area={c.area} data-tags={c.tags}>
+          <summary>
+            <span class="record-meta"><span>{c.stage}</span>{c.area}</span>
+            <span><strong>{c.title}</strong><small>{c.signal}</small></span>
+            <Chevron aria-hidden="true"/>
+          </summary>
+          <div class="record-body">
+            <dl>
+              <dt>根因解剖</dt><dd>{c.cause}</dd>
+              <dt>现场止损</dt><dd>{c.action}</dd>
+              <dt>治本原则</dt><dd>{c.proof}</dd>
+            </dl>
+            <div class="field-links">
+              <a href={base + 'read/' + c.ref + '/'}>读对应方法论章节 <Arrow/></a>
+              <a href={base + 'read/' + c.related + '/'}>延伸：{catalog.pages.find(p => p.slug === c.related)!.title} <Arrow/></a>
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+    <p id="empty" hidden>没有符合当前条件的故障记录。试试清空筛选，或按 ⌘K / Ctrl+K 搜索全部手册。</p>
+  </main>
+</Shell>
+<script>
+  import { terms, matches } from '../data/find.mjs';
+  const form = document.querySelector<HTMLFormElement>('#filters')!;
+  const input = form.querySelector('input')!;
+  const area = form.querySelector('select')!;
+  const buttons = [...form.querySelectorAll<HTMLButtonElement>('[data-stage]')];
+  const records = [...document.querySelectorAll<HTMLDetailsElement>('.record')];
+  const searchable = records.map(r => r.textContent + ' ' + r.dataset.tags);
+  let stage = '';
+  form.hidden = false;
+
+  function filter() {
+    const words = terms(input.value);
+    let count = 0;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stage === stage)));
+    records.forEach((r, i) => {
+      r.hidden = Boolean(
+        (stage && r.dataset.phase !== stage) ||
+        (area.value && !r.dataset.area!.includes(area.value)) ||
+        !matches(searchable[i], words)
+      );
+      if (!r.hidden) count++;
+    });
+    document.querySelector('.result-line span')!.textContent = '共 ' + count + ' 个典型故障';
+    document.querySelector<HTMLElement>('#empty')!.hidden = !!count;
+  }
+
+  function update() {
+    filter();
+    const url = new URL(location.href);
+    for (const [key, val] of Object.entries({ q: input.value, area: area.value, stage })) {
+      if (val) url.searchParams.set(key, val);
+      else url.searchParams.delete(key);
+    }
+    url.hash = '';
+    if (location.protocol !== 'file:') history.replaceState(null, '', url);
+  }
+
+  function locate() {
+    const target = records.find(r => '#' + r.id === location.hash);
+    if (!target) return;
+    if (target.hidden) { input.value = area.value = stage = ''; filter(); }
+    target.open = true;
+    target.scrollIntoView({ behavior: 'instant' });
+  }
+
+  const params = new URLSearchParams(location.search);
+  input.value = params.get('q') || '';
+  area.value = params.get('area') || '';
+  stage = buttons.find(b => b.dataset.stage === params.get('stage'))?.dataset.stage || '';
+  input.addEventListener('input', update);
+  area.addEventListener('change', update);
+  buttons.forEach(b => b.addEventListener('click', () => { stage = b.dataset.stage!; update(); }));
+  form.addEventListener('submit', e => e.preventDefault());
+  form.addEventListener('reset', e => {
+    e.preventDefault();
+    input.value = area.value = stage = '';
+    records.forEach(r => { r.open = false; });
+    update();
+    input.focus();
+  });
+  window.addEventListener('hashchange', locate);
+  filter();
+  locate();
+</script>

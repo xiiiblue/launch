@@ -1,0 +1,171 @@
+---
+import Shell from './Shell.astro';
+import { cases } from '../data/field.mjs';
+import catalog from '../data/catalog.json';
+import '../styles/reader.css';
+import Book from '@tabler/icons/outline/book.svg';
+import Chevron from '@tabler/icons/outline/chevron-down.svg';
+import Left from '@tabler/icons/outline/arrow-left.svg';
+import Right from '@tabler/icons/outline/arrow-right.svg';
+import List from '@tabler/icons/outline/list.svg';
+
+const { frontmatter, headings = [] } = Astro.props;
+const b = import.meta.env.BASE_URL;
+const path = (slug: string) => b + 'read/' + slug + '/';
+const bySlug = (slug: string) => catalog.pages.find(page => page.slug === slug)!;
+const groups = catalog.groups.map(group => ({
+  ...group,
+  pages: group.slugs.map(bySlug),
+}));
+const pages = groups.flatMap(group => group.pages);
+const index = pages.findIndex(page => Astro.url.pathname === path(page.slug));
+const current = pages[index];
+const topic = groups.find(g => g.pages.includes(current))!;
+const reports = cases.filter(c => c.ref.split('/')[0] === current.slug || c.related === current.slug);
+const prev = pages[index - 1];
+const next = pages[index + 1];
+const sections = headings.filter((h: { depth: number }) => h.depth === 2);
+---
+<Shell title={frontmatter.title + ' · HiveLaunch'} description={frontmatter.description || current.summary}>
+  <div class="reading-progress" aria-hidden="true"></div>
+  <main id="main" class="reader wrap" data-slug={current.slug}>
+    <aside class="sidebar">
+      <details class="chapter-menu" open>
+        <summary><Book aria-hidden="true"/>{pages.length} 篇实战手册 <Chevron aria-hidden="true"/></summary>
+        {groups.map(group => (
+          <details class="topic" open={group === topic}>
+            <summary>{group.label}<Chevron aria-hidden="true"/></summary>
+            <nav aria-label={group.label}>
+              {group.pages.map(page => {
+                const num = String(pages.indexOf(page) + 1).padStart(2, '0');
+                return (
+                  <a href={path(page.slug)} aria-current={current === page ? 'page' : undefined}>
+                    <span class="nav-num">{num}</span>
+                    <span>{page.title}</span>
+                  </a>
+                );
+              })}
+            </nav>
+          </details>
+        ))}
+      </details>
+    </aside>
+    <aside class="toc" hidden={sections.length === 0}>
+      <details open>
+        <summary><List aria-hidden="true"/>本页小节 <Chevron aria-hidden="true"/></summary>
+        <nav aria-label="本页小节">
+          {sections.map((h: { slug: string; text: string }) => <a href={'#' + h.slug}>{h.text}</a>)}
+        </nav>
+      </details>
+    </aside>
+    <div class="reader-body">
+      <div class="breadcrumb">
+        <a href={b}>HiveLaunch</a>
+        <span class="sep">/</span>
+        <a href={b + '#topic-' + topic.key}>{topic.label}</a>
+        <span class="sep">/</span>
+        <span>第 {String(index + 1).padStart(2, '0')} 篇，共 {pages.length} 篇</span>
+      </div>
+      <article class="prose">
+        <slot/>
+      </article>
+      {reports.length > 0 && (
+        <nav class="related-notes" aria-label="关联排障速查">
+          <div class="related-notes-title">本章关联的典型排障速查</div>
+          {reports.map(c => (
+            <a href={b + 'cases/#' + c.id}><span>{c.stage}</span>{c.title}<Right aria-hidden="true"/></a>
+          ))}
+        </nav>
+      )}
+      <nav class="pager" aria-label="相邻章节">
+        {prev && (
+          <a href={path(prev.slug)} rel="prev">
+            <Left aria-hidden="true"/>
+            <div><small>上一篇</small><strong>{prev.title}</strong></div>
+          </a>
+        )}
+        {next && (
+          <a href={path(next.slug)} rel="next">
+            <div><small>下一篇</small><strong>{next.title}</strong></div>
+            <Right aria-hidden="true"/>
+          </a>
+        )}
+      </nav>
+      <div class="source-note">
+        <p>本章方法论与量化例证提炼自多架构真实发布实践，涉及的环境名称均已替换为公开代号。<a href={b + 'read/three-clocks/'}>了解实测度量口径与适用前提</a></p>
+      </div>
+    </div>
+  </main>
+</Shell>
+<script>
+  const checklist = document.querySelector('.contains-task-list');
+  if (checklist) {
+    const inputs = Array.from(checklist.querySelectorAll('input'));
+    for (const input of inputs) {
+      const item = input.parentElement!;
+      const label = document.createElement('label');
+      label.append(...item.childNodes);
+      item.append(label);
+      input.disabled = false;
+    }
+    const count = document.createElement('div');
+    count.className = 'check-progress';
+    count.setAttribute('role', 'status');
+    const update = () => {
+      count.textContent = '本页核对进度：已勾选 ' + inputs.filter(x => x.checked).length + ' / ' + inputs.length + ' 项（本地临时勾选，刷新后重置）。';
+    };
+    checklist.before(count);
+    checklist.addEventListener('change', update);
+    update();
+  }
+
+  const chapters = document.querySelector<HTMLDetailsElement>('.chapter-menu')!;
+  const contents = document.querySelector<HTMLDetailsElement>('.toc details')!;
+  const mobile = matchMedia('(max-width: 840px)');
+  const narrow = matchMedia('(max-width: 1120px)');
+  const layout = () => {
+    chapters.open = !mobile.matches;
+    contents.open = !narrow.matches;
+  };
+  layout();
+  const side = document.querySelector<HTMLElement>('.sidebar')!;
+  const activePage = side.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!mobile.matches && activePage) side.scrollTop = Math.max(0, activePage.offsetTop - side.clientHeight / 2);
+  mobile.addEventListener('change', layout);
+  narrow.addEventListener('change', layout);
+  contents.querySelector('nav')?.addEventListener('click', () => {
+    if (narrow.matches) contents.open = false;
+  });
+
+  const progress = document.querySelector<HTMLElement>('.reading-progress')!;
+  const article = document.querySelector<HTMLElement>('.prose')!;
+  const links = [...contents.querySelectorAll('a')];
+  const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1)))!).filter(Boolean);
+  let active = -1;
+  let lastSection: string | undefined;
+
+  function followSection() {
+    const box = article.getBoundingClientRect();
+    const distance = Math.max(1, box.height - window.innerHeight + 86);
+    progress.style.transform = 'scaleX(' + Math.max(0, Math.min(1, (86 - box.top) / distance)) + ')';
+    let idx = sections.findLastIndex(section => section.getBoundingClientRect().top <= 150);
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) idx = sections.length - 1;
+    if (idx === active) return;
+    links[active]?.removeAttribute('aria-current');
+    links[idx]?.setAttribute('aria-current', 'location');
+    active = idx;
+    if (idx >= 0) lastSection = sections[idx].id;
+  }
+
+  function remember() {
+    const slug = document.querySelector<HTMLElement>('.reader')?.dataset.slug;
+    if (!slug) return;
+    try { localStorage.setItem('launch-reading', JSON.stringify({ slug, section: lastSection })); } catch {}
+  }
+
+  window.addEventListener('pagehide', remember);
+  window.addEventListener('pageshow', followSection);
+  followSection();
+  window.addEventListener('scroll', followSection, { passive: true });
+  window.addEventListener('resize', followSection);
+</script>

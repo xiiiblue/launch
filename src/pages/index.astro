@@ -1,0 +1,258 @@
+---
+import Shell from '../layouts/Shell.astro';
+import PipelineHero from '../components/PipelineHero.astro';
+import Lab from '../components/Lab.astro';
+import catalog from '../data/catalog.json';
+import '../styles/home.css';
+import Arrow from '@tabler/icons/outline/arrow-right.svg';
+import Up from '@tabler/icons/outline/arrow-up-right.svg';
+import Book from '@tabler/icons/outline/book.svg';
+import Rocket from '@tabler/icons/outline/rocket.svg';
+import Timeline from '@tabler/icons/outline/timeline.svg';
+import Package from '@tabler/icons/outline/package.svg';
+import Server from '@tabler/icons/outline/server-2.svg';
+import Clock from '@tabler/icons/outline/clock-pause.svg';
+import Power from '@tabler/icons/outline/power.svg';
+import Route from '@tabler/icons/outline/route.svg';
+import Chevron from '@tabler/icons/outline/chevron-down.svg';
+
+const base = import.meta.env.BASE_URL;
+const read = (slug: string) => base + 'read/' + slug + '/';
+const bySlug = (slug: string) => catalog.pages.find(p => p.slug === slug)!;
+const groups = catalog.groups.map(g => ({ ...g, pages: g.slugs.map(bySlug) }));
+
+const measures = [
+  [Timeline, 'CI 并行验证', '4分17秒', '原用时 6分16秒', 'ci-speedup'],
+  [Package, '单组件构建', '1分21秒', '原用时 7分02秒', 'multi-arch-build'],
+  [Server, '七套环境切换', '13分35秒', '上次含排障 53分22秒', 'batch-and-parallel'],
+  [Clock, '单站停机', '1分18秒', '原停机 28分44秒', 'downtime-28-minutes'],
+  [Power, '网页服务退出', '0.6秒', '原用时 30.6秒', 'graceful-and-k3s'],
+] as const;
+
+const paths = [
+  {
+    label: '从零搭一套不翻车的发布流',
+    steps: [
+      ['overview', '看懂不可变批次与三套制品'],
+      ['jenkins-and-ai', '先决定要不要上 Jenkins'],
+      ['hands-on-workshop', '15 分钟亲手跑通值班牌'],
+    ],
+  },
+  {
+    label: '线上停机太长、现场老卡壳',
+    steps: [
+      ['downtime-28-minutes', '拆解停机半小时的真实瓶颈'],
+      ['graceful-and-k3s', '干掉 30 秒强杀与逐个重建'],
+      ['seven-sites-field', '应对异构现场的五条生存法则'],
+    ],
+  },
+  {
+    label: '带团队做 AI 交付与架构拍板',
+    steps: [
+      ['automation-paradox', '为什么脚本越严反而越卡'],
+      ['release-observability', '发版静默与 HivePulse 独立核对'],
+      ['restraint-and-deletion', '抓大放小，学会删代码'],
+    ],
+  },
+];
+
+const sublabs = [
+  ['CI 关键路径排程', '拖动 5 项检查顺序，亲眼看清谁在等编译、谁在等机器。', 'labs/#ci'],
+  ['备份与 RPO 权衡', '调文件数与可回退容忍度，算清停写前移能省几十分钟。', 'labs/#backup'],
+  ['发布故障决策演练', '断线、缺历史镜像、迁移报错——在真实证据下做止损判断。', 'labs/#incident'],
+  ['CI/CD 架构选择器', '按人数、机器数、频率与停机约束，生成克制的起步方案。', 'labs/#architecture'],
+];
+---
+<Shell>
+  <main id="main">
+    <div class="wrap">
+      <section class="hero">
+        <div class="copy">
+          <span class="eyebrow"><Rocket aria-hidden="true"/>持续集成与交付 · HiveLaunch</span>
+          <h1>从一次提交<br/>到七套环境上线</h1>
+          <p class="hero-lead">从一次耗时三小时的发布说起，看我们如何<br/>并行验证、缩短停机，让 AI 接手中断的发布。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={read('three-hour-night')}>读发布复盘 <Arrow aria-hidden="true"/></a>
+            <a class="btn btn-secondary" href="#chapters"><Book aria-hidden="true"/>阅读手册</a>
+          </div>
+        </div>
+        <img class="launch" src={base + 'launch-hero.webp'} alt="蜂巢发布台上，火箭从服务器和交付箱之间升空" width="1536" height="1024" fetchpriority="high"/>
+      </section>
+
+      <a class="continue" id="continue" hidden>
+        <Book aria-hidden="true"/>
+        <span>继续上次阅读：</span>
+        <strong></strong>
+        <Arrow aria-hidden="true"/>
+      </a>
+
+      <section class="metrics" aria-labelledby="metrics-heading">
+        <div class="metrics-head">
+          <h2 id="metrics-heading">发布实测</h2>
+          <a class="section-link" href={read('three-clocks')}>如何计时 <Arrow aria-hidden="true"/></a>
+        </div>
+        <div class="numbers">
+          {measures.map(([Icon, label, after, note, slug]) => (
+            <a href={read(slug)}>
+              <span class="m-top"><Icon aria-hidden="true"/>{label}</span>
+              <strong>{after}</strong>
+              <small>{note}</small>
+            </a>
+          ))}
+        </div>
+        <p class="metrics-note">七套环境的两次切换条件不同。后一次没有新增数据库迁移，其中一套开发环境无需重启。</p>
+      </section>
+
+      <section class="section" aria-labelledby="case-heading">
+        <div class="case-card">
+          <div>
+            <span class="section-kicker">实战复盘 · 七套环境</span>
+            <h2 id="case-heading">验证和打包都提速了，<br/>为什么一次发布还是用了三小时？</h2>
+            <p>
+              在一场七套异构环境的真实发布里，最终验证到收齐三套镜像只花了 9 分半，但整批走完钟表却走过 3 小时 4 分 50 秒。网页通了却有 11 分钟不能接单、18 万个小文件只改了 116 个却停机近半小时、后台归档又占去整整一小时——把这三小时拆开，才真正看懂多环境交付的命门。
+            </p>
+            <div class="case-actions">
+              <a class="case-cta" href={read('three-hour-night')}>阅读复盘 <Arrow aria-hidden="true"/></a>
+              <a href="#lab">模拟发布 <Arrow aria-hidden="true"/></a>
+              <a href={read('automation-paradox')}>自动化的悖论 <Arrow aria-hidden="true"/></a>
+              <a href={base + 'cases/'}>查 15 个典型故障 <Up aria-hidden="true"/></a>
+            </div>
+          </div>
+          <div class="receipt">
+            <span class="receipt-label">本次发布总耗时</span>
+            <strong>3小时4分50秒</strong>
+            <div class="split" aria-hidden="true"><i></i><i></i><i></i></div>
+            <dl>
+              <div><dt>预检拦停、重打包、分发与等公告</dt><dd>约 68 分钟</dd></div>
+              <div><dt>首套切换到全部恢复接单</dt><dd>53 分 22 秒</dd></div>
+              <div><dt>业务已恢复后的现场复核与归档</dt><dd>约 63 分钟</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section id="lab" class="section" aria-labelledby="lab-heading">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">01 · 交互推演</span>
+            <h2 id="lab-heading">多套一起发，到底省了谁的时间？</h2>
+            <p>拨动左侧四个工程开关，或在现场 E 注入一次断线 / 核验故障。亲眼区分“整批总耗时”和“单站最长中断”。</p>
+          </div>
+          <a class="section-link" href={base + 'labs/'}>进入全部 5 个实验室 <Arrow aria-hidden="true"/></a>
+        </div>
+        <details class="blueprint">
+          <summary><Route aria-hidden="true"/>查看从提交到验收的发布流程图<Chevron aria-hidden="true"/></summary>
+          <PipelineHero/>
+        </details>
+        <Lab/>
+        <p class="caption">说明：沙盘采用教学合成时长，假设各环境写入相互独立，用于直观理解并行切换、备份前移与断线接手的影响差异。</p>
+        <div class="lab-subgrid">
+          {sublabs.map(([title, desc, href]) => (
+            <a href={base + href}>
+              <strong>{title}<Arrow aria-hidden="true"/></strong>
+              <span>{desc}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section id="chapters" class="section" aria-labelledby="chapters-heading">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">02 · 实战手册</span>
+            <h2 id="chapters-heading">{catalog.pages.length} 篇体系化方法论，从原理到实操</h2>
+            <p>按你的当前痛点挑一条路线切入，或直接按 <code>⌘K</code> / <code>Ctrl+K</code> 全站秒查排障方案与实证案例。</p>
+          </div>
+        </div>
+
+        <nav class="reading-paths" aria-label="按需求选读路线">
+          {paths.map(({ label, steps }) => (
+            <div class="path-card">
+              <strong>{label}</strong>
+              <ol>
+                {steps.map(([slug, text], idx) => (
+                  <li><span>0{idx + 1}</span><a href={read(slug)}>{text}</a></li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </nav>
+
+        <div class="map-groups">
+          {groups.map(group => (
+            <div class="map-group" id={'topic-' + group.key}>
+              <div class="map-group-head">
+                <h3>{group.label}</h3>
+                <p>{group.summary}</p>
+              </div>
+              <div class="chapter-grid">
+                {group.pages.map(page => {
+                  const num = String(catalog.pages.indexOf(page) + 1).padStart(2, '0');
+                  return (
+                    <a class="chapter-card" data-page={page.slug} href={read(page.slug)}>
+                      <div class="chapter-top">
+                        <span class="chapter-num">{num}</span>
+                        <Arrow aria-hidden="true"/>
+                      </div>
+                      <strong>{page.title}</strong>
+                      <span class="chapter-desc">{page.summary}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="family-heading">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">03 · 工程全景</span>
+            <h2 id="family-heading">蜂巢工程方法论四部曲</h2>
+            <p>从规范写代码、自动修缺陷、老业务进 AI 工作台，到把代码稳稳送到每一套线上——四套公开方法论共同覆盖 AI 工程全生命周期。</p>
+          </div>
+        </div>
+        <div class="family-grid">
+          <a class="family-card" href="https://www.bluexiii.com/acdl/">
+            <span class="family-tag">第一环 · 造平台</span>
+            <h3>ACDL · 协同研发体系</h3>
+            <p>解决“怎么用 AI 规范地设计和写软件”，建立文档优先、代码验证与人机协同的研发秩序。</p>
+          </a>
+          <a class="family-card" href="https://www.bluexiii.com/flow/">
+            <span class="family-tag">第二环 · 养平台</span>
+            <h3>HiveFlow · 自动交付流</h3>
+            <p>解决“怎么让群里反馈自动变成已验收修复”，把调查、审批、开发与原群回执串成闭环。</p>
+          </a>
+          <a class="family-card" href="https://www.bluexiii.com/fde/">
+            <span class="family-tag">第三环 · 业务落地</span>
+            <h3>HiveFDE · 前线部署工程</h3>
+            <p>解决“怎么把十年老业务装进 AI 工作台”，把口头经验沉淀为可验证、可复算的工程资产。</p>
+          </a>
+          <a class="family-card active" href={read('overview')}>
+            <span class="family-tag">第四环 · 稳交付（本站）</span>
+            <h3>HiveLaunch · 发布工程</h3>
+            <p>解决“怎么把改好的代码安全、快速地送到多套异构线上”，让 AI 断线可接手、停机可量化。</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</Shell>
+<script>
+  function resume() {
+    const link = document.querySelector<HTMLAnchorElement>('#continue');
+    if (!link) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('launch-reading') || 'null');
+      const card = [...document.querySelectorAll<HTMLAnchorElement>('[data-page]')].find(p => p.dataset.page === saved?.slug);
+      if (!card) return;
+      link.href = card.href;
+      if (saved.section) link.hash = saved.section;
+      link.querySelector('strong')!.textContent = card.querySelector('strong')!.textContent;
+      link.hidden = false;
+    } catch {}
+  }
+  window.addEventListener('pageshow', resume);
+  resume();
+</script>

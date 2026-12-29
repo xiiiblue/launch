@@ -1,0 +1,111 @@
+---
+// 普世多环境发布工程拓扑图：1 份不可变提交 → 双机并行验证 → 多架构制品锁定 → 多环境并行切换与三只时钟验收
+---
+<figure class="hero-blueprint" aria-label="HiveLaunch 发布工程架构：同一不可变提交经分级并行验证，产出多架构签名制品，并行送达异构环境并由三只时钟验收">
+  <svg viewBox="0 0 600 436" fill="none" xmlns="http://www.w3.org/2000/svg" role="img">
+    <defs>
+      <pattern id="hr-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path d="M 24 0 L 0 0 0 24" stroke="var(--line)" stroke-width="0.75"/>
+      </pattern>
+      <marker id="hr-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ink)"/>
+      </marker>
+      <marker id="hr-arr-sig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)"/>
+      </marker>
+    </defs>
+
+    <!-- Canvas backdrop -->
+    <rect x="2" y="2" width="596" height="432" rx="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
+    <rect x="14" y="14" width="572" height="408" rx="12" fill="url(#hr-grid)" opacity="0.65"/>
+
+    <!-- Top status bar -->
+    <rect x="14" y="14" width="572" height="36" rx="10" fill="var(--bg-subtle)" stroke="var(--line)"/>
+    <circle cx="32" cy="32" r="4" fill="var(--ink)"/>
+    <circle cx="46" cy="32" r="4" fill="var(--accent)"/>
+    <circle cx="60" cy="32" r="4" fill="var(--line-strong)"/>
+    <text x="78" y="36" font-size="11.5" font-weight="700" font-family="var(--font-mono)" fill="var(--ink-soft)">IMMUTABLE RELEASE PIPELINE</text>
+    <text x="568" y="36" font-size="11" font-family="var(--font-mono)" text-anchor="end" fill="var(--accent)">1 COMMIT → MULTI-ARCH → N SITES</text>
+
+    <!-- Stage 1: Immutable Commit & Parallel CI -->
+    <g transform="translate(28, 68)">
+      <rect x="0" y="0" width="176" height="72" rx="11" fill="var(--btn-bg)" stroke="var(--btn-bg)"/>
+      <text x="14" y="22" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--accent)">01 · FIXED SOURCE</text>
+      <text x="14" y="42" font-size="14" font-weight="750" fill="var(--btn-ink)">不可变批次清单</text>
+      <text x="14" y="60" font-size="11.5" fill="var(--btn-ink)" opacity="0.72">主线继续开发，发布锁死基线</text>
+
+      <path d="M 176 36 H 214" stroke="var(--ink)" stroke-width="1.6" marker-end="url(#hr-arr)"/>
+
+      <rect x="220" y="0" width="324" height="72" rx="11" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
+      <text x="234" y="21" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--ink-soft)">02 · TWO-TIER CI（纯文档快检 / 非文档单一 Linux 中心）</text>
+      <rect x="234" y="30" width="142" height="31" rx="7" fill="var(--bg-subtle)" stroke="var(--line)"/>
+      <text x="305" y="50" font-size="12" font-weight="650" text-anchor="middle" fill="var(--ink)">纯文档 · 10 秒快检</text>
+      <rect x="386" y="30" width="144" height="31" rx="7" fill="var(--accent-soft)" stroke="var(--accent-line)"/>
+      <text x="458" y="50" font-size="12" font-weight="650" text-anchor="middle" fill="var(--accent)">Linux 中心 · 4870 用例</text>
+    </g>
+
+    <!-- Connector 1 -> 2 -->
+    <path d="M 300 140 V 164" stroke="var(--ink)" stroke-width="1.6" marker-end="url(#hr-arr)"/>
+
+    <!-- Stage 2: Multi-Arch Artifacts -->
+    <g transform="translate(28, 170)">
+      <rect x="0" y="0" width="544" height="84" rx="12" fill="var(--bg-subtle)" stroke="var(--line-strong)"/>
+      <text x="16" y="22" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--muted)">03 · BUILD &amp; DIGEST LOCK（按最小依赖切缓存，按摘要验包）</text>
+
+      <rect x="16" y="32" width="164" height="40" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
+      <text x="28" y="49" font-size="12.5" font-weight="700" fill="var(--ink)">x86 单机镜像</text>
+      <text x="28" y="64" font-size="10.5" font-family="var(--font-mono)" fill="var(--muted)">原生构建 · 摘要锁定</text>
+
+      <rect x="190" y="32" width="164" height="40" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
+      <text x="202" y="49" font-size="12.5" font-weight="700" fill="var(--ink)">ARM 单机镜像</text>
+      <text x="202" y="64" font-size="10.5" font-family="var(--font-mono)" fill="var(--muted)">独立保留回退标签</text>
+
+      <rect x="364" y="32" width="164" height="40" rx="8" fill="var(--surface)" stroke="var(--ink)"/>
+      <text x="376" y="49" font-size="12.5" font-weight="700" fill="var(--ink)">K8s / K3S 集群镜像</text>
+      <text x="376" y="64" font-size="10.5" font-family="var(--font-mono)" fill="var(--accent)">复用公共层 · 避免重复导出</text>
+    </g>
+
+    <!-- Branching connectors to heterogeneous sites -->
+    <path d="M 126 254 V 278" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#hr-arr)"/>
+    <path d="M 300 254 V 278" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#hr-arr)"/>
+    <path d="M 474 254 V 278" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#hr-arr-sig)"/>
+
+    <!-- Stage 3: Heterogeneous Environments in Parallel -->
+    <g transform="translate(28, 284)">
+      <rect x="0" y="0" width="544" height="122" rx="12" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
+      <text x="16" y="22" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--ink-soft)">04 · PARALLEL ROLLOUT &amp; STATELESS HANDOFF（独立加锁，断线可接手）</text>
+
+      <!-- Row of 5 representative site archetypes -->
+      <g transform="translate(16, 33)">
+        <rect x="0" y="0" width="96" height="40" rx="7" fill="var(--bg-subtle)" stroke="var(--line-strong)"/>
+        <text x="48" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--ink)">开发验证环境</text>
+        <text x="48" y="32" font-size="10" font-family="var(--font-mono)" text-anchor="middle" fill="var(--muted)">按需增量切换</text>
+
+        <rect x="104" y="0" width="96" height="40" rx="7" fill="var(--bg-subtle)" stroke="var(--ink)"/>
+        <text x="152" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--ink)">容器集群环境</text>
+        <text x="152" y="32" font-size="10" font-family="var(--font-mono)" text-anchor="middle" fill="var(--ink-soft)">成对重建与保卷</text>
+
+        <rect x="208" y="0" width="96" height="40" rx="7" fill="var(--bg-subtle)" stroke="var(--line-strong)"/>
+        <text x="256" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--ink)">存量旧主机</text>
+        <text x="256" y="32" font-size="10" font-family="var(--font-mono)" text-anchor="middle" fill="var(--muted)">停机前摸底工具</text>
+
+        <rect x="312" y="0" width="96" height="40" rx="7" fill="var(--bg-subtle)" stroke="var(--line-strong)"/>
+        <text x="360" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--ink)">加固定制现场</text>
+        <text x="360" y="32" font-size="10" font-family="var(--font-mono)" text-anchor="middle" fill="var(--muted)">保留原代理与配置</text>
+
+        <rect x="416" y="0" width="96" height="40" rx="7" fill="var(--accent-soft)" stroke="var(--accent-line)"/>
+        <text x="464" y="18" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--ink)">海量文件现场</text>
+        <text x="464" y="32" font-size="10" font-family="var(--font-mono)" text-anchor="middle" fill="var(--accent)">备份前移降停机</text>
+      </g>
+
+      <!-- Bottom Three Clocks + Read-only Observability Strip -->
+      <line x1="16" y1="86" x2="528" y2="86" stroke="var(--line)"/>
+      <circle cx="24" cy="103" r="4" fill="var(--ink)"/>
+      <text x="34" y="107" font-size="11.5" font-weight="600" fill="var(--ink-soft)">三只时钟验收</text>
+      <circle cx="144" cy="103" r="4" fill="var(--accent)"/>
+      <text x="154" y="107" font-size="11.5" font-weight="600" fill="var(--ink-soft)">部署期自动静默（30m 兜底）</text>
+      <circle cx="344" cy="103" r="4" fill="var(--signal)"/>
+      <text x="354" y="107" font-size="11.5" font-weight="600" fill="var(--ink-soft)">HivePulse 只读快照独立核对</text>
+    </g>
+  </svg>
+</figure>

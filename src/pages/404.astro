@@ -1,0 +1,19 @@
+---
+import Shell from '../layouts/Shell.astro';
+import '../styles/field.css';
+const base = import.meta.env.BASE_URL;
+---
+<Shell title="页面未找到 · HiveLaunch">
+  <main id="main" class="wrap field" style="text-align:center; padding-top:84px; padding-bottom:60px;">
+    <div class="kicker" style="justify-content:center;">404 <i>/</i> 路径不存在</div>
+    <h1 style="font-size:clamp(30px,4vw,44px); margin:12px 0 14px;">这页已经被合并或精简了</h1>
+    <p style="color:var(--muted); max-width:34em; margin:0 auto 28px;">
+      HiveLaunch 将多环境发布实践浓缩为 17 篇结构紧凑的实战手册与 5 个互动实验室。你可以直接从首页重新进入，或按 ⌘K / Ctrl+K 搜索关键词。
+    </p>
+    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+      <a class="btn btn-primary" href={base}>返回首页</a>
+      <a class="btn btn-secondary" href={base + 'cases/'}>浏览故障图鉴</a>
+      <a class="btn btn-secondary" href={base + 'labs/'}>打开互动实验室</a>
+    </div>
+  </main>
+</Shell>

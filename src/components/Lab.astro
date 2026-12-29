@@ -1,0 +1,175 @@
+---
+import { sites } from '../data/schedule.mjs';
+import Rotate from '@tabler/icons/outline/rotate-clockwise.svg';
+---
+<div class="lab-panel">
+  <form id="choices">
+    <div class="choices-title"><b>发布条件</b><button id="reset" type="reset"><Rotate aria-hidden="true"/> 重置</button></div>
+    {[
+      ['parallel','切换顺序','逐套','并行'],
+      ['online','备份与试恢复','停写后','停写前'],
+      ['reuse','构建镜像','全量','复用'],
+      ['delta','传输方式','全量','增量'],
+    ].map(([name,title,off,on]) =>
+      <fieldset><legend>{title}</legend>
+        <div class="segment">
+          <label><input type="radio" name={name} value="off"/>{off}</label>
+          <label><input type="radio" name={name} value="on" checked/>{on}</label>
+        </div>
+      </fieldset>)}
+    <label class="incident">现场E故障演练
+      <select name="incident">
+        <option value="none">正常发布</option>
+        <option value="fault">切换后内部检查失败</option>
+        <option value="lost">切换后执行端断线</option>
+      </select>
+    </label>
+  </form>
+  <div class="plot">
+    <div class="stats" aria-live="polite">
+      <div>整批用时<strong id="total"></strong></div>
+      <div>最长单站中断<strong id="longest"></strong></div>
+      <div>已验收<strong id="accepted"></strong></div>
+    </div>
+    <div class="prep"></div>
+    <div class="playback">
+      <button id="play" type="button">回放</button>
+      <input type="range" min="0" step="1" id="time" aria-label="共同准备结束后的时间"/>
+      <output for="time" id="elapsed"></output>
+    </div>
+    <div class="chart" aria-label="七套环境时间轴">
+      <div class="row axis"><span>准备后</span><div></div><span id="column">中断</span></div>
+      {sites.map(([name])=><div class="row task"><b>{name}</b><div class="track"></div><span></span></div>)}
+    </div>
+    <div class="key">
+      <span><i class="safe"></i>在线准备</span><span><i class="off"></i>接口中断</span>
+      <span><i class="check"></i>业务验收</span><span><i class="hold"></i>查证与恢复</span>
+    </div>
+    <div class="readout"><p id="story" role="status"></p><button class="btn btn-primary" type="button" id="resume" hidden></button></div>
+  </div>
+</div>
+<noscript>启用 JavaScript 后可交互调整发布条件。<a href={import.meta.env.BASE_URL + 'read/batch-and-parallel/'}>阅读并行切换与隔离原则</a></noscript>
+<script>
+  import { schedule, phase } from '../data/schedule.mjs';
+  const target = (id:string) => document.getElementById(id)!;
+  const form = target('choices') as HTMLFormElement;
+  const resume = target('resume');
+  const fmt = (s:number) => Math.floor(s/60)+'分'+String(s%60).padStart(2,'0')+'秒';
+  const clock = (s:number) => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const time = target('time') as HTMLInputElement;
+  const play = target('play');
+  let tick = 0;
+  let renderFrame: () => void;
+  function pause() {
+    cancelAnimationFrame(tick);
+    tick = 0;
+    play.textContent = time.valueAsNumber >= Number(time.max) ? '回放' : '播放';
+  }
+  time.addEventListener('input',()=>{ pause(); renderFrame(); });
+  play.addEventListener('click',()=>{
+    if(tick) { pause(); return; }
+    const end = Number(time.max);
+    const start = time.valueAsNumber === end ? 0 : time.valueAsNumber;
+    const origin = performance.now();
+    play.textContent='暂停';
+    function frame(now:number) {
+      time.valueAsNumber = start + (now-origin)*end/16000;
+      renderFrame();
+      if(time.valueAsNumber>=end) pause();
+      else tick=requestAnimationFrame(frame);
+    }
+    tick=requestAnimationFrame(frame);
+  });
+  function draw(resolved=false) {
+    const controls = new FormData(form);
+    const on = (name:string) => controls.get(name)==='on';
+    const options = {parallel:on('parallel'), online:on('online'), reuse:on('reuse'), delta:on('delta'), incident:String(controls.get('incident'))};
+    const {incident,parallel,online} = options;
+    const sim = schedule(options, resolved);
+    target('total').textContent = sim.pending ? '待核实' : fmt(sim.total!);
+    target('longest').textContent = sim.pending ? '待核实' : fmt(sim.longest!);
+    time.max = String(Math.max(...sim.rows.filter(r=>!r.blocked).map(r =>
+      sim.pending && r.affected ? r.end-r.verify : r.end)));
+    time.value = time.max;
+    pause();
+    document.querySelector('.prep')!.textContent = '共同准备 '+fmt(sim.preparation)+'　验证 5分 · 构建 '+clock(sim.build)+' · 分发 '+clock(sim.transfer);
+    const scale = Math.ceil(sim.span/240)*240;
+    const axis = document.querySelector('.axis div')!;
+    axis.replaceChildren();
+    for(let i=0;i<=4;i++){
+      const tick = document.createElement('span');
+      tick.textContent = i*scale/240+'′';
+      axis.append(tick);
+    }
+    const lines = [...document.querySelectorAll<HTMLElement>('.task')];
+    const results:string[] = [];
+    lines.forEach((line,i)=>{
+      const row = sim.rows[i];
+      const waiting = row.affected && sim.pending;
+      const track = line.querySelector('.track')!;
+      track.replaceChildren();
+      const notes:string[] = [];
+      let start=row.start;
+      function segment(seconds:number, kind:string, label:string) {
+        if(!seconds) return;
+        const bar = document.createElement('i');
+        bar.style.left = start/scale*100+'%';
+        bar.style.width = seconds/scale*100+'%';
+        bar.className = kind;
+        bar.title = label+' '+fmt(seconds);
+        notes.push(bar.title);
+        track.append(bar);
+        start+=seconds;
+      }
+      if(!row.blocked) {
+        if(online) segment(row.backup,'safe','在线备份和试恢复');
+        segment(row.change+(online?0:row.backup),'off','切换及停写期间的工作');
+        if(waiting) {
+          const dot = document.createElement('em');
+          dot.style.left=start/scale*100+'%';
+          track.append(dot);
+        } else {
+          segment(row.wait,'hold',row.failure?'停机中排查和恢复':'服务已开放，取回原回执');
+          segment(row.verify,'check','验收');
+        }
+      }
+      const result = row.blocked?'未开始':waiting?(row.failure?'中断中':'待核实'):clock(row.down);
+      results.push(result);
+      line.setAttribute('aria-label',row.name+' '+notes.join('，')+'，接口中断 '+result);
+    });
+    renderFrame = () => {
+      const now = time.valueAsNumber;
+      const ended = time.value === time.max;
+      target('elapsed').textContent=clock(now)+' / '+clock(+time.max);
+      time.setAttribute('aria-valuetext',fmt(now));
+      target('column').textContent=ended?'中断':'状态';
+      let accepted=0;
+      lines.forEach((line,i)=>{
+        const state=phase(sim.rows[i],now,online,sim.pending);
+        if(state==='已通过') accepted++;
+        const cell=line.querySelector('span')!;
+        cell.textContent=ended?results[i]:state;
+        line.classList.toggle('playing',!ended);
+        line.style.setProperty('--cursor',100*now/scale+'%');
+      });
+      target('accepted').textContent=accepted+' / 7';
+      resume.hidden = !sim.pending || !ended;
+    };
+    renderFrame();
+    const fault=incident==='fault';
+
+    resume.textContent=fault?'排查并恢复，重新验收':'读取原回执，接续验收';
+    let note='';
+    if(sim.pending) note=(fault?'现场E内部检查失败，入口仍关闭。':'现场E的执行端断线，目标机可能已完成切换。先查原操作，避免重复停机。')+(parallel?'其余六套独立验收，整批暂不收尾。':'现场F和G仍在等待。');
+    else if(resolved) note=fault?'现场E用3分钟核对挂载、恢复服务并重新通过检查。这3分钟计入中断，原失败记录保留。':'原回执证明现场E已恢复。取回记录多等1分钟，期间用户仍可访问，未重复切换。';
+    else {
+      const alternate=schedule({...options,parallel:!parallel});
+      note=(parallel?'并行比逐套少等':'逐套比并行多等')+fmt(Math.abs(sim.total!-alternate.total!))+'，单站中断不变。'+(online?'备份已移到入口关闭前。若故障需要还原，须核对备份后的新写入。':'备份和试恢复占用了停机时间。试试把它们移到线上运行期间。');
+    }
+    target('story').textContent=note;
+  }
+  form.addEventListener('change',()=>draw());
+  form.addEventListener('reset',()=>requestAnimationFrame(()=>draw()));
+  resume.addEventListener('click',()=>{draw(true);target('story').tabIndex=-1;target('story').focus({preventScroll:true})});
+  draw();
+</script>

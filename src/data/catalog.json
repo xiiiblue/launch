@@ -1,0 +1,158 @@
+{
+  "version": "v2.0",
+  "groups": [
+    {
+      "key": "foundations",
+      "label": "一 · 破局与理念",
+      "navLabel": "理念与复盘",
+      "summary": "从一场耗时三小时的多环境发布解剖出发，看清 AI 时代持续交付的真实瓶颈与分工逻辑。",
+      "slugs": [
+        "overview",
+        "three-hour-night",
+        "jenkins-and-ai",
+        "automation-paradox"
+      ]
+    },
+    {
+      "key": "ci",
+      "label": "二 · CI 验证与多架构构建",
+      "navLabel": "CI与构建",
+      "summary": "画出关键路径把全仓验证提速 31.7% 且用例零削减，在跨架构与多形态镜像之间切准缓存。",
+      "slugs": [
+        "ci-speedup",
+        "proof-of-coverage",
+        "multi-arch-build"
+      ]
+    },
+    {
+      "key": "cd",
+      "label": "三 · 多环境发布与现场生存",
+      "navLabel": "多环境发布",
+      "summary": "从不可变批次、并行切换、停写前移、优雅退出到断线无状态接手，应对异构现场的全部难题。",
+      "slugs": [
+        "batch-and-parallel",
+        "downtime-28-minutes",
+        "graceful-and-k3s",
+        "seven-sites-field",
+        "handoff-and-recovery"
+      ]
+    },
+    {
+      "key": "craft",
+      "label": "四 · 观测、边界与实操",
+      "navLabel": "观测与协作",
+      "summary": "用三只时钟与独立只读观测台（HivePulse）盯紧发版后效，划清人机授权与工程克制，再用值班牌亲手跑通闭环。",
+      "slugs": [
+        "three-clocks",
+        "release-observability",
+        "human-ai-boundary",
+        "restraint-and-deletion",
+        "hands-on-workshop"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "slug": "overview",
+      "title": "一份代码，多套环境：重新设计 AI 时代的发布体系",
+      "navLabel": "多环境发布体系",
+      "summary": "为什么“下午修好、傍晚还是旧版”反复上演？一张全景图讲清不可变批次、多架构制品与人机分工。"
+    },
+    {
+      "slug": "three-hour-night",
+      "title": "贯穿案例：验证和打包都快了，为什么发布还是用了三小时？",
+      "navLabel": "三小时发布复盘",
+      "summary": "解剖一场耗时 3 小时 4 分 50 秒的多环境发布，看清真正拖慢交付的三段隐藏成本与破局点。"
+    },
+    {
+      "slug": "jenkins-and-ai",
+      "title": "AI 时代，我们还需要 Jenkins 吗？",
+      "navLabel": "AI时代还需要Jenkins吗？",
+      "summary": "不站队、不算假账：对比 Jenkins、GitHub Actions 与内网专属验证机，拆解 90 秒二次握手的取舍。"
+    },
+    {
+      "slug": "automation-paradox",
+      "title": "自动化的悖论：脚本越来越严，为什么反而卡住了现场？",
+      "navLabel": "自动化的悖论",
+      "summary": "同一场发布里的三次脚本拦截：一次救了命，两次让用户在停机窗口多等了十多分钟。护栏到底该装在哪一刻？"
+    },
+    {
+      "slug": "ci-speedup",
+      "title": "为什么局部优化只快了不到 1%？画出 CI 的真正关键路径",
+      "navLabel": "找出CI的关键路径",
+      "summary": "从 3.08 秒的惨败到 375.7 秒骤降 256.6 秒的 31.7% 提速，再讲清为什么果断砍掉三档白名单、收敛为极简两档。"
+    },
+    {
+      "slug": "proof-of-coverage",
+      "title": "CI 跑快了，怎么证明你没有“偷偷少测”？",
+      "navLabel": "提速后如何验证覆盖率",
+      "summary": "439 个文件、4870 条用例逐一比对的铁律；为什么“全绿”最容易骗人，以及后来为何主动删掉跨提交复用捷径。"
+    },
+    {
+      "slug": "multi-arch-build",
+      "title": "跨架构多形态构建：切准缓存，也别迷信“经验调优”",
+      "navLabel": "多架构构建与缓存",
+      "summary": "单组件构建压到 81.2 秒、集群复用公共镜像提速近半、一次打脸的换源实测，以及把大制品全部收口到 Linux 执行中心。"
+    },
+    {
+      "slug": "batch-and-parallel",
+      "title": "批次解耦、并行切换与故障隔离",
+      "navLabel": "并行切换与故障隔离",
+      "summary": "主线继续开发、按各站实装基线动态算增量组件；并行切省的是整批等待，单站失联时怎样守住全局底线。"
+    },
+    {
+      "slug": "downtime-28-minutes",
+      "title": "停机半小时花在哪里？跳出“调优同步参数”的惯性思维",
+      "navLabel": "停机半小时的原因",
+      "summary": "18 万个小文件只传了 116 个却耗掉 19 分 15 秒。算清业务可回退时点，才能把单站停机从近半小时压进一两分钟。"
+    },
+    {
+      "slug": "graceful-and-k3s",
+      "title": "优雅退出与容器重生：把 30 秒强杀压到 0.6 秒",
+      "navLabel": "服务退出与工作区重建",
+      "summary": "告别退出码 137 的优雅停机实验，与容器集群多工作区成对并行重建及休眠卷历史镜像保护。"
+    },
+    {
+      "slug": "seven-sites-field",
+      "title": "异构现场生存指南：配置分层、漂移排查与跨 OS 兼容",
+      "navLabel": "异构环境与配置差异",
+      "summary": "独立加载器、额外端口加固、手机端消失的登录按钮、只有 Python 2 的旧主机——真实运维现场的五条铁律。"
+    },
+    {
+      "slug": "handoff-and-recovery",
+      "title": "AI 断线了，谁来接手？无状态交接、502 幽灵与盲测演练",
+      "navLabel": "AI断线后如何接手",
+      "summary": "先成功 119 毫秒再报 502、重打丢回退镜像、会话中途断开——如何拿走全部聊天记录也能安全接盘？"
+    },
+    {
+      "slug": "three-clocks",
+      "title": "给发布装上三只钟：网页通了，不代表业务可用",
+      "navLabel": "如何衡量发布耗时",
+      "summary": "拆开外部接口、恢复接单与后台归档三只表，再从 449 次误报红灯看“AI 既当开发又当测试”的独立性难题。"
+    },
+    {
+      "slug": "release-observability",
+      "title": "发版后的眼睛：只读观测、自动静默与独立核对",
+      "navLabel": "只读观测与发版静默",
+      "summary": "以多环境只读观测台 HivePulse 为例，拆解发版自动静默、30 分钟防盲飞兜底、独立提交号核对与渐进兼容采集。"
+    },
+    {
+      "slug": "human-ai-boundary",
+      "title": "AI、脚本与人怎样分工？划清四道授权红线与发布核对单",
+      "navLabel": "人、AI与脚本的分工",
+      "summary": "把口语化的“发一遍”翻译成机器契约，分清查机器、切版本、发公告和改业务行为的四道授权红线。"
+    },
+    {
+      "slug": "restraint-and-deletion",
+      "title": "工程克制：AI 为什么总爱过度设计，谁来负责删代码？",
+      "navLabel": "如何避免过度设计",
+      "summary": "代码越便宜，证明没漏、敢说“够了”和删掉旧包袱就越昂贵。复盘 AI 的三种过度设计冲动，并回答未来还需要 DevOps 吗。"
+    },
+    {
+      "slug": "hands-on-workshop",
+      "title": "动手实操：用“值班牌”项目走完一次迷你版 HiveLaunch",
+      "navLabel": "动手搭建一次发布流程",
+      "summary": "下载自带源码包，15 分钟在本机完整演练提交、摘要构建、隔离试迁移、三站并行与零聊天记录断线接手。"
+    }
+  ]
+}
