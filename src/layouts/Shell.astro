@@ -1,16 +1,14 @@
 ---
 import '../styles/site.css';
 import Search from '../components/Search.astro';
-import catalog from '../data/catalog.json';
 
+import Github from '@tabler/icons/filled/brand-github.svg';
 import External from '@tabler/icons/outline/arrow-up-right.svg';
 import Moon from '@tabler/icons/outline/moon.svg';
 import Sun from '@tabler/icons/outline/sun.svg';
 import Menu from '@tabler/icons/outline/menu-2.svg';
 import Close from '@tabler/icons/outline/x.svg';
 import Magnifier from '@tabler/icons/outline/search.svg';
-import Chevron from '@tabler/icons/outline/chevron-down.svg';
-import Github from '@tabler/icons/outline/brand-github.svg';
 
 const {
   title = 'HiveLaunch · AI 时代的持续集成与多环境发布方法论',
@@ -19,13 +17,12 @@ const {
 
 const base = import.meta.env.BASE_URL;
 const currentPath = Astro.url.pathname;
-const articles = new Map(catalog.pages.map((page, index) => [
-  page.slug,
-  { ...page, number: String(index + 1).padStart(2, '0'), href: base + 'read/' + page.slug + '/' },
-]));
-const tools = [
-  ['互动实验室', base + 'labs/'],
-  ['排障速查', base + 'cases/'],
+const repoUrl = 'https://github.com/xiiiblue/launch';
+const navLinks = [
+  { label: '三小时复盘', href: base + 'read/three-hour-night/', active: currentPath === base + 'read/three-hour-night/' },
+  { label: '实战手册', href: base + 'read/overview/', active: currentPath.startsWith(base + 'read/') && currentPath !== base + 'read/three-hour-night/' },
+  { label: '互动实验室', href: base + 'labs/', active: currentPath === base + 'labs/' },
+  { label: '排障速查', href: base + 'cases/', active: currentPath === base + 'cases/' },
 ];
 ---
 <!doctype html>
@@ -61,38 +58,20 @@ const tools = [
           <span>HiveLaunch</span>
         </a>
         <nav id="navigation" aria-label="主导航">
-          {catalog.groups.map(group => (
-            <details class="nav-chapter" name="launch-chapter">
-              <summary>{group.navLabel}<Chevron aria-hidden="true"/></summary>
-              <div class="chapter-dropdown">
-                <strong>{group.label}</strong>
-                {group.slugs.map(slug => {
-                  const page = articles.get(slug)!;
-                  return (
-                    <a href={page.href} aria-current={currentPath === page.href ? 'page' : undefined} title={page.title}>
-                      <span>{page.number}</span>{page.navLabel}
-                    </a>
-                  );
-                })}
-              </div>
-            </details>
+          {navLinks.map(item => (
+            <a href={item.href} aria-current={item.active ? 'page' : undefined}>{item.label}</a>
           ))}
-          <div class="nav-tools">
-            {tools.map(([label, href]) => (
-              <a href={href} aria-current={currentPath === href ? 'page' : undefined}>{label}</a>
-            ))}
-          </div>
         </nav>
         <div class="tools">
+          <a class="github" href={repoUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+            <Github aria-hidden="true"/><span>GitHub</span><External aria-hidden="true"/>
+          </a>
           <button class="icon-button" id="open-search" aria-label="搜索手册" title="搜索手册 (⌘ / Ctrl + K)" hidden>
             <Magnifier aria-hidden="true"/>
           </button>
           <button class="icon-button" id="theme" aria-label="切换明暗主题" aria-pressed="false" hidden>
             <Moon aria-hidden="true"/><Sun aria-hidden="true"/>
           </button>
-          <a class="icon-button" href="https://github.com/xiiiblue/launch" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
-            <Github aria-hidden="true"/>
-          </a>
           <button class="icon-button" id="open-nav" aria-controls="navigation" aria-expanded="false" aria-label="主菜单" hidden>
             <Menu aria-hidden="true"/><Close aria-hidden="true"/>
           </button>
@@ -106,7 +85,7 @@ const tools = [
         <div class="footer-top">
           <div class="footer-brand">
             <a class="brand" href={base}>
-              <img src={base + 'launch-mark.svg'} width="28" height="28" alt="" loading="lazy"/>
+              <img src={base + 'launch-mark.svg'} width="30" height="30" alt="" loading="lazy"/>
               <span>HiveLaunch</span>
             </a>
             <p>AI 时代的持续集成与多环境发布方法论。提炼自蜂巢多架构真实工程实践，全部案例均已脱敏，交互实验室仅在本地浏览器运行。</p>
@@ -120,10 +99,18 @@ const tools = [
               <a href={base + 'read/hands-on-workshop/'}>15 分钟动手实操包</a>
             </div>
             <div>
-              <strong>蜂巢方法论家族</strong>
-              <a href="https://www.bluexiii.com/acdl/">ACDL · 研发协同 <External aria-hidden="true"/></a>
+              <strong>蜂巢方法论</strong>
+              <a href="https://www.bluexiii.com/hive/">蜂巢平台 <External aria-hidden="true"/></a>
+              <a href="https://www.bluexiii.com/acdl/">ACDL · 协同研发 <External aria-hidden="true"/></a>
               <a href="https://www.bluexiii.com/flow/">HiveFlow · 自动交付 <External aria-hidden="true"/></a>
               <a href="https://www.bluexiii.com/fde/">HiveFDE · 业务落地 <External aria-hidden="true"/></a>
+              <a href={base} class="footer-current">HiveLaunch · 持续发布</a>
+            </div>
+            <div>
+              <strong>公开源码</strong>
+              <a href={repoUrl} target="_blank" rel="noopener noreferrer">网站源码 <External aria-hidden="true"/></a>
+              <a href={repoUrl + '/blob/main/LICENSE'} target="_blank" rel="noopener noreferrer">Apache-2.0 <External aria-hidden="true"/></a>
+              <a href={base + 'read/three-clocks/'}>度量与实测口径</a>
             </div>
           </nav>
         </div>
@@ -132,10 +119,14 @@ const tools = [
             <a href={base + 'LICENSE.txt'}>Apache-2.0</a>
             <a href={base + 'tabler-license.txt'}>图标许可</a>
             <a href={base + 'read/three-clocks/'}>度量与实测口径</a>
-            <a href="https://github.com/xiiiblue/launch" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+          <div class="footer-meta">
+            <span class="site-counter" aria-label="域名访问统计（不蒜子）" title="不蒜子按域名汇总，非 HiveLaunch 独立访问量">
+              <span id="busuanzi_container_site_uv">域名访客 <strong id="busuanzi_value_site_uv"></strong></span>
+              <span id="busuanzi_container_site_pv">域名浏览 <strong id="busuanzi_value_site_pv"></strong></span>
+            </span>
             <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鲁ICP备18050487号-1</a>
           </div>
-          <a href="https://www.bluexiii.com/hive/">蜂巢平台 ↗</a>
         </div>
       </div>
     </footer>
@@ -143,7 +134,6 @@ const tools = [
       const theme = document.querySelector<HTMLButtonElement>('#theme')!;
       const nav = document.querySelector<HTMLButtonElement>('#open-nav')!;
       const navigation = document.querySelector<HTMLElement>('#navigation')!;
-      const openChapter = () => navigation.querySelector<HTMLDetailsElement>('details[open]');
       const root = document.documentElement;
       const themeColor = document.querySelector('meta[name="theme-color"]');
       const syncThemeColor = (dark: boolean) => themeColor?.setAttribute('content', dark ? '#0d1525' : '#faf9f6');
@@ -163,14 +153,11 @@ const tools = [
         syncThemeColor(e.matches);
         theme.setAttribute('aria-pressed', String(e.matches));
       });
-      function closeMenu() {
-        nav.setAttribute('aria-expanded', 'false');
-        openChapter()?.removeAttribute('open');
-      }
+      const closeMenu = () => nav.setAttribute('aria-expanded', 'false');
       nav.addEventListener('click', () => {
         if (nav.getAttribute('aria-expanded') === 'true') return closeMenu();
         nav.setAttribute('aria-expanded', 'true');
-        navigation.querySelector('summary')?.focus();
+        navigation.querySelector('a')?.focus();
       });
       document.addEventListener('click', event => {
         const target = event.target as Element;
@@ -178,12 +165,7 @@ const tools = [
         if (!navigation.contains(target) || target.closest('a')) closeMenu();
       });
       document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const chapter = openChapter();
-        if (chapter) {
-          chapter.open = false;
-          chapter.querySelector('summary')?.focus();
-        } else if (nav.getAttribute('aria-expanded') === 'true') {
+        if (event.key === 'Escape' && nav.getAttribute('aria-expanded') === 'true') {
           closeMenu();
           nav.focus();
         }
@@ -191,9 +173,16 @@ const tools = [
       document.addEventListener('focusin', event => {
         const target = event.target as Element;
         if (!navigation.contains(target) && !nav.contains(target)) closeMenu();
-        const chapter = openChapter();
-        if (chapter && !chapter.contains(target) && target.matches(':focus-visible')) chapter.open = false;
       });
+    </script>
+    <script is:inline>
+      if (location.hostname === 'www.bluexiii.com') {
+        const counter = document.createElement('script');
+        counter.src = 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js';
+        counter.async = true;
+        counter.referrerPolicy = 'no-referrer-when-downgrade';
+        document.body.appendChild(counter);
+      }
     </script>
   </body>
 </html>

@@ -45,22 +45,26 @@ test('目录结构、17 篇手册、核心路由与全文搜索一致', () => {
   }
 });
 
-test('顶栏按四章列出全部文章，两个工具独立直达，当前页只标记一次', () => {
-  const expected = catalog.pages.map(p => '/launch/read/' + p.slug + '/').concat('/launch/labs/', '/launch/cases/');
+test('顶栏保持 4 个扁平入口，当前页高亮准确，页脚挂有不蒜子与备案号', () => {
+  const expected = [
+    '/launch/read/three-hour-night/',
+    '/launch/read/overview/',
+    '/launch/labs/',
+    '/launch/cases/',
+  ];
   for (const [path, html] of pages) {
     const nav = html.match(/<nav id="navigation"[^>]*>([\s\S]*?)<\/nav>/)[1];
-    const chapters = [...nav.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g)];
-    assert.equal(chapters.length, catalog.groups.length, path);
-    catalog.groups.forEach(({ navLabel, slugs }, i) => {
-      const menu = chapters[i][1];
-      assert.ok(menu.includes('<summary>' + navLabel), path);
-      assert.deepEqual([...menu.matchAll(/href="\/launch\/read\/([^/]+)\/"/g)].map(m => m[1]), slugs, path);
-      for (const slug of slugs) assert.ok(menu.includes(catalog.pages.find(p => p.slug === slug).navLabel), slug);
-    });
     const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
     assert.deepEqual(links.map(m => m[1]), expected, path);
-    assert.deepEqual(links.filter(m => m[2].includes('aria-current="page"')).map(m => m[1]),
-      expected.includes(path) ? [path] : [], path);
+    const active = links.filter(m => m[2].includes('aria-current="page"')).map(m => m[1]);
+    if (path === '/launch/read/three-hour-night/') assert.deepEqual(active, ['/launch/read/three-hour-night/'], path);
+    else if (path.startsWith('/launch/read/')) assert.deepEqual(active, ['/launch/read/overview/'], path);
+    else if (path === '/launch/labs/' || path === '/launch/cases/') assert.deepEqual(active, [path], path);
+    else assert.deepEqual(active, [], path);
+
+    assert.ok(html.includes('鲁ICP备18050487号-1'), path);
+    assert.ok(html.includes('id="busuanzi_value_site_uv"'), path);
+    assert.ok(html.includes("location.hostname === 'www.bluexiii.com'"), path);
   }
 });
 

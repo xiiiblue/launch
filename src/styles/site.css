@@ -112,7 +112,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 /* Header */
 .site-header {
   position: sticky; top: 0; z-index: 60;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
 .header-inner {
@@ -121,60 +122,35 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 }
 .brand {
   display: inline-flex; align-items: center; gap: 10px;
-  color: var(--ink); font-weight: 800; font-size: 24px; letter-spacing: -0.04em;
+  color: var(--ink); font-weight: 800; font-size: 24px; letter-spacing: -0.045em;
 }
 .brand:hover { color: var(--ink); }
-#navigation { display: flex; align-items: center; gap: clamp(2px, 0.65vw, 10px); }
-.nav-chapter { position: relative; }
-.nav-chapter summary, .nav-tools a {
-  display: flex; align-items: center; gap: 5px;
-  color: var(--ink); font-size: 16px; font-weight: 620;
-  padding: 7px 10px; border-radius: var(--radius-sm);
-  white-space: nowrap; cursor: pointer; list-style: none;
+#navigation { display: flex; align-items: center; gap: 6px; }
+#navigation a {
+  color: var(--ink-soft); font-size: 15px; font-weight: 550;
+  padding: 7px 12px; border-radius: var(--radius-sm);
+  white-space: nowrap; transition: background 0.15s, color 0.15s;
+}
+#navigation a:hover { background: var(--surface-tint); color: var(--ink); }
+#navigation a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+
+.tools { display: flex; align-items: center; gap: 6px; }
+.github {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14.5px; font-weight: 550; color: var(--ink-soft);
+  padding: 6px 11px; border-radius: var(--radius-sm);
   transition: background 0.15s, color 0.15s;
 }
-.nav-chapter summary::-webkit-details-marker { display: none; }
-.nav-chapter summary svg { width: 15px; height: 15px; color: var(--muted); transition: transform 0.18s; }
-.nav-chapter[open] summary svg { transform: rotate(180deg); color: var(--accent); }
-.nav-tools {
-  display: flex; align-items: center; gap: 6px;
-  margin-left: 12px; padding-left: 18px; border-left: 1px solid var(--line-strong); height: 24px;
-}
-.nav-tools a { font-size: 15px; color: var(--muted); font-weight: 550; }
-.nav-tools a:hover, .nav-chapter summary:hover, .nav-chapter[open] summary {
-  background: var(--surface-tint); color: var(--ink);
-}
-.nav-tools a[aria-current], .nav-chapter:has([aria-current]) summary {
-  color: var(--accent); background: var(--accent-soft); font-weight: 700;
-}
-
-.chapter-dropdown {
-  position: absolute; top: calc(100% + 10px); left: 0;
-  width: 286px; max-height: calc(100dvh - var(--header-h) - 12px); overflow-y: auto;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-  padding: 12px; box-shadow: var(--shadow-lg);
-}
-.chapter-dropdown strong {
-  display: block; font-size: 13px; color: var(--muted);
-  padding: 4px 10px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line);
-}
-.chapter-dropdown a {
-  display: flex; align-items: baseline; gap: 12px;
-  padding: 8px 10px; border-radius: var(--radius-sm); font-size: 15px; color: var(--ink);
-}
-.chapter-dropdown a span { flex: none; font: 12px var(--font-mono); color: var(--muted); }
-.chapter-dropdown a:hover, .chapter-dropdown a[aria-current] {
-  background: var(--accent-soft); color: var(--accent); font-weight: 650;
-}
-
-.tools { display: flex; align-items: center; gap: 8px; }
+.github:hover { background: var(--surface-tint); color: var(--ink); }
+.github svg { width: 19px; height: 19px; flex: none; }
+.github svg:last-child { width: 15px; height: 15px; }
 .icon-button {
   display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; border-radius: var(--radius-sm);
   border: 1px solid transparent; background: transparent; color: var(--ink-soft);
   cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.icon-button svg { width: 20px; height: 20px; flex: none; }
+.icon-button svg { width: 19px; height: 19px; flex: none; }
 .icon-button:hover { background: var(--surface-tint); color: var(--ink); }
 .icon-button[hidden] { display: none; }
 
@@ -278,42 +254,36 @@ dialog#search .icon-button { flex: none; }
   font-size: 14px; color: var(--muted);
 }
 .footer-links a:hover { color: var(--accent); }
+.footer-links a.footer-current { color: var(--accent); font-weight: 600; }
 .footer-links svg { width: 14px; height: 14px; }
 
 .footer-bottom {
   display: flex; justify-content: space-between; align-items: center;
-  gap: 16px; flex-wrap: wrap; padding-top: 22px; font-size: 13px; color: var(--muted);
+  gap: 16px; flex-wrap: wrap; padding-top: 20px; font-size: 13px; color: var(--muted);
 }
 .footer-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .footer-meta a { color: var(--muted); }
 .footer-meta a:hover { color: var(--accent); }
+.site-counter { display: inline-flex; gap: 12px; }
+#busuanzi_container_site_uv, #busuanzi_container_site_pv { display: none; }
 
-@media (max-width: 1020px) {
+@media (max-width: 900px) {
   :root { --header-h: 64px; }
   .header-inner { gap: 8px; }
   .brand { font-size: 20px; gap: 7px; }
   .wrap { padding-inline: 16px; }
-  .tools { gap: 4px; }
+  .tools { gap: 2px; }
+  .github { padding: 8px; }
+  .github span, .github svg:last-child { display: none; }
   #open-nav { display: inline-flex; }
   #navigation {
     display: none; position: fixed; top: var(--header-h); left: 0; right: 0;
-    max-height: calc(100dvh - var(--header-h)); overflow-y: auto;
     flex-direction: column; align-items: stretch; gap: 4px;
-    padding: 12px 16px 20px; background: var(--surface); border-bottom: 1px solid var(--line);
+    padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line);
     box-shadow: var(--shadow-md);
   }
   .site-header:has(#open-nav[aria-expanded="true"]) #navigation { display: flex; }
-  .nav-chapter summary { padding: 10px 12px; justify-content: space-between; }
-  .chapter-dropdown {
-    position: static; width: auto; max-height: none; margin-top: 6px;
-    box-shadow: none; border: none; background: var(--bg);
-  }
-  .chapter-dropdown a { padding-block: 10px; }
-  .nav-tools {
-    height: auto; margin: 8px 0 0; padding: 8px 0 0; justify-content: space-around;
-    border-left: none; border-top: 1px solid var(--line);
-  }
-  .nav-tools a { padding: 10px 12px; }
+  #navigation a { padding: 10px 12px; }
 }
 
 @media (max-width: 480px) {
