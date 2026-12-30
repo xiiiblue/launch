@@ -73,6 +73,7 @@
   border: 1px solid transparent;
 }
 .toc nav a:hover { background: var(--surface-tint); color: var(--ink); }
+.toc nav a.toc-sub { padding-left: 20px; font-size: 12.5px; }
 .toc nav a[aria-current="location"] {
   background: var(--accent-soft); color: var(--accent);
   border-color: var(--accent-line); font-weight: 620;
@@ -111,11 +112,11 @@
 .prose a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
 
-/* Callout blockquote: crisp card, zero heavy left stripe */
+/* Callout blockquote: crisp card, zero left accent stripe */
 .prose blockquote {
   margin: 22px 0; padding: 16px 20px;
-  background: var(--warn-bg); border-left: 3px solid var(--signal);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--ink-soft); line-height: 1.76;
+  background: var(--warn-bg); border: 1px solid var(--warn-line);
+  border-radius: var(--radius-md); color: var(--ink-soft); line-height: 1.76;
 }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose blockquote strong { color: var(--accent); }
@@ -125,6 +126,18 @@
   padding: 2px 6px; border-radius: 5px;
   background: var(--accent-soft); color: var(--accent);
 }
+.prose .code-block { position: relative; margin: 20px 0; }
+.prose .code-block pre { margin: 0; padding-right: 68px; }
+.prose .copy-btn {
+  position: absolute; top: 10px; right: 10px;
+  padding: 4px 10px; border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--muted);
+  font-size: 12px; font-weight: 600; line-height: 1.4;
+  cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.prose .copy-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.prose .copy-btn[data-copied="true"] { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .prose pre {
   margin: 20px 0; padding: 16px 18px; overflow-x: auto;
   border-radius: var(--radius-md); background: var(--bg-subtle);

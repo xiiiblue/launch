@@ -10,6 +10,7 @@ import Menu from '@tabler/icons/outline/menu-2.svg';
 import Close from '@tabler/icons/outline/x.svg';
 import Magnifier from '@tabler/icons/outline/search.svg';
 import Chevron from '@tabler/icons/outline/chevron-down.svg';
+import Github from '@tabler/icons/outline/brand-github.svg';
 
 const {
   title = 'HiveLaunch · AI 时代的持续集成与多环境发布方法论',
@@ -42,7 +43,12 @@ const tools = [
           const previous = localStorage.getItem('release-' + key);
           if (previous && !localStorage.getItem('launch-' + key)) localStorage.setItem('launch-' + key, previous);
         }
-        if (localStorage.getItem('launch-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+        const saved = localStorage.getItem('launch-theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) {
+          document.documentElement.dataset.theme = 'dark';
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0d1525');
+        }
       } catch {}
     </script>
   </head>
@@ -84,6 +90,9 @@ const tools = [
           <button class="icon-button" id="theme" aria-label="切换明暗主题" aria-pressed="false" hidden>
             <Moon aria-hidden="true"/><Sun aria-hidden="true"/>
           </button>
+          <a class="icon-button" href="https://github.com/xiiiblue/launch" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+            <Github aria-hidden="true"/>
+          </a>
           <button class="icon-button" id="open-nav" aria-controls="navigation" aria-expanded="false" aria-label="主菜单" hidden>
             <Menu aria-hidden="true"/><Close aria-hidden="true"/>
           </button>
@@ -106,7 +115,7 @@ const tools = [
             <div>
               <strong>快速入口</strong>
               <a href={base + 'read/three-hour-night/'}>三小时发布解剖案例</a>
-              <a href={base + 'labs/'}>5 个互动发布实验室</a>
+              <a href={base + 'labs/'}>5 个专题互动实验室</a>
               <a href={base + 'cases/'}>15 个典型排障速查</a>
               <a href={base + 'read/hands-on-workshop/'}>15 分钟动手实操包</a>
             </div>
@@ -123,6 +132,8 @@ const tools = [
             <a href={base + 'LICENSE.txt'}>Apache-2.0</a>
             <a href={base + 'tabler-license.txt'}>图标许可</a>
             <a href={base + 'read/three-clocks/'}>度量与实测口径</a>
+            <a href="https://github.com/xiiiblue/launch" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鲁ICP备18050487号-1</a>
           </div>
           <a href="https://www.bluexiii.com/hive/">蜂巢平台 ↗</a>
         </div>
@@ -134,13 +145,23 @@ const tools = [
       const navigation = document.querySelector<HTMLElement>('#navigation')!;
       const openChapter = () => navigation.querySelector<HTMLDetailsElement>('details[open]');
       const root = document.documentElement;
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      const syncThemeColor = (dark: boolean) => themeColor?.setAttribute('content', dark ? '#0d1525' : '#faf9f6');
       nav.hidden = theme.hidden = false;
       theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
       theme.addEventListener('click', () => {
         const dark = root.dataset.theme !== 'dark';
         root.dataset.theme = dark ? 'dark' : 'light';
+        syncThemeColor(dark);
         try { localStorage.setItem('launch-theme', root.dataset.theme); } catch {}
         theme.setAttribute('aria-pressed', String(dark));
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        try { if (localStorage.getItem('launch-theme')) return; } catch {}
+        if (e.matches) root.dataset.theme = 'dark';
+        else delete root.dataset.theme;
+        syncThemeColor(e.matches);
+        theme.setAttribute('aria-pressed', String(e.matches));
       });
       function closeMenu() {
         nav.setAttribute('aria-expanded', 'false');

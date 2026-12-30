@@ -1,5 +1,5 @@
 ---
-// 普世多环境发布工程拓扑图：1 份不可变提交 → 双机并行验证 → 多架构制品锁定 → 多环境并行切换与三只时钟验收
+// 普世多环境发布工程拓扑图：1 份不可变提交 → 极简两档与单一 Linux 验证中心 → 多架构制品锁定 → 多环境并行切换与三只时钟验收
 ---
 <figure class="hero-blueprint" aria-label="HiveLaunch 发布工程架构：同一不可变提交经分级并行验证，产出多架构签名制品，并行送达异构环境并由三只时钟验收">
   <svg viewBox="0 0 600 436" fill="none" xmlns="http://www.w3.org/2000/svg" role="img">
@@ -30,7 +30,7 @@
     <!-- Stage 1: Immutable Commit & Parallel CI -->
     <g transform="translate(28, 68)">
       <rect x="0" y="0" width="176" height="72" rx="11" fill="var(--btn-bg)" stroke="var(--btn-bg)"/>
-      <text x="14" y="22" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--accent)">01 · FIXED SOURCE</text>
+      <text x="14" y="22" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--btn-ink)" opacity="0.78">01 · FIXED SOURCE</text>
       <text x="14" y="42" font-size="14" font-weight="750" fill="var(--btn-ink)">不可变批次清单</text>
       <text x="14" y="60" font-size="11.5" fill="var(--btn-ink)" opacity="0.72">主线继续开发，发布锁死基线</text>
 

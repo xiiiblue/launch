@@ -24,7 +24,7 @@ const topic = groups.find(g => g.pages.includes(current))!;
 const reports = cases.filter(c => c.ref.split('/')[0] === current.slug || c.related === current.slug);
 const prev = pages[index - 1];
 const next = pages[index + 1];
-const sections = headings.filter((h: { depth: number }) => h.depth === 2);
+const sections = headings.filter((h: { depth: number }) => h.depth === 2 || h.depth === 3);
 ---
 <Shell title={frontmatter.title + ' · HiveLaunch'} description={frontmatter.description || current.summary}>
   <div class="reading-progress" aria-hidden="true"></div>
@@ -54,7 +54,9 @@ const sections = headings.filter((h: { depth: number }) => h.depth === 2);
       <details open>
         <summary><List aria-hidden="true"/>本页小节 <Chevron aria-hidden="true"/></summary>
         <nav aria-label="本页小节">
-          {sections.map((h: { slug: string; text: string }) => <a href={'#' + h.slug}>{h.text}</a>)}
+          {sections.map((h: { slug: string; text: string; depth: number }) => (
+            <a href={'#' + h.slug} class={h.depth === 3 ? 'toc-sub' : undefined}>{h.text}</a>
+          ))}
         </nav>
       </details>
     </aside>
@@ -139,6 +141,44 @@ const sections = headings.filter((h: { depth: number }) => h.depth === 2);
 
   const progress = document.querySelector<HTMLElement>('.reading-progress')!;
   const article = document.querySelector<HTMLElement>('.prose')!;
+  for (const pre of article.querySelectorAll('pre')) {
+    if (pre.parentElement?.classList.contains('code-block')) continue;
+    const wrap = document.createElement('div');
+    wrap.className = 'code-block';
+    pre.before(wrap);
+    wrap.append(pre);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制代码');
+    let timer = 0;
+    btn.addEventListener('click', async () => {
+      const text = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      clearTimeout(timer);
+      btn.textContent = ok ? '已复制' : '复制失败';
+      btn.dataset.copied = ok ? 'true' : 'false';
+      timer = window.setTimeout(() => {
+        btn.textContent = '复制';
+        delete btn.dataset.copied;
+      }, 1800);
+    });
+    wrap.append(btn);
+  }
   const links = [...contents.querySelectorAll('a')];
   const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1)))!).filter(Boolean);
   let active = -1;
